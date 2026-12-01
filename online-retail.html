@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A SQLite case study of 541,909 retail invoice lines, monthly sales and the cancellation that offset a £168,469.60 sale.">
+<link rel="canonical" href="https://wangyixuan0506.github.io/online-retail.html">
+<title>How cancellations changed a sales ranking | Yixuan Wang</title>
+<style>
+:root{color-scheme:light;--ink:#172b40;--muted:#455c73;--accent:#245c56;--rule:#d1dde8;--surface:#e1f3ed;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Instrument Sans",Inter,system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:clamp(24px,6vw,72px) clamp(20px,5vw,54px)}
+h1,h2,h3,p,figure{margin:0}h1,h2{font-family:"Space Grotesk","Trebuchet MS",sans-serif;font-weight:650;line-height:1.12;letter-spacing:-.028em}
+h1{font-size:clamp(2.8rem,7vw,5.1rem);max-width:20ch;margin:.25em 0 .22em}h2{font-size:clamp(1.9rem,4vw,2.7rem);margin-bottom:14px}h3{font-size:1.08rem}
+p+p{margin-top:12px}.byline,.meta,figcaption,small{color:var(--muted)}.byline,.meta{font-size:.9rem}
+.lede{max-width:66ch;font-size:1.1rem}.meta{margin-top:18px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--rule);margin-top:32px}
+.stats div{padding:18px 16px 18px 0}.stats div+div{padding-left:20px;border-left:1px solid var(--rule)}
+.stats strong{display:block;font-size:clamp(1.3rem,3.6vw,2.1rem);color:var(--accent);font-variant-numeric:tabular-nums}.stats span{font-size:.9rem;color:var(--muted)}
+section{margin-top:42px}figure{margin-top:18px}figure img{display:block;width:100%;height:auto;border:1px solid var(--rule);border-radius:8px}figcaption{font-size:.89rem;margin:9px 0 0}
+.scroll{overflow-x:auto;margin:16px 0}table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}caption{text-align:left;margin-bottom:6px;font-weight:650}
+th,td{padding:9px 12px;border-bottom:1px solid var(--rule);text-align:left}thead th{background:var(--surface);white-space:nowrap}td.num,th.num{text-align:right;white-space:nowrap}
+.note{background:var(--surface);border-left:4px solid var(--accent);padding:16px 20px;margin-top:20px}
+ul{padding-left:1.25em}li+li{margin-top:.45em}details{margin-top:12px;border-top:1px solid var(--rule);padding-top:10px}summary{cursor:pointer;font-weight:650}
+a{color:var(--accent);text-underline-offset:3px}code,pre{font-family:ui-monospace,monospace;font-size:.87em}pre{overflow:auto;background:#f4f6f8;padding:16px;border-radius:6px}
+footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--rule);font-size:.9rem}
+@media(max-width:520px){.stats div,.stats div+div{padding:12px 8px}.stats span{font-size:.76rem}th,td{padding:8px}}
+.case-links{display:flex;gap:1.4rem;margin-bottom:28px;font-size:.95rem;font-weight:650}.resource-links{display:flex;flex-wrap:wrap;gap:.65rem 1.5rem}.metric-note{font-size:.88rem;color:var(--muted);margin-top:10px}.skip{position:absolute;top:-100px;left:16px}.skip:focus{top:12px;background:white;padding:8px}:focus-visible{outline:3px solid #176da0;outline-offset:4px}@media(max-width:520px){figure{overflow-x:auto}figure img{min-width:640px}.stats span{font-size:.875rem}}</style>
+</head>
+<body><a class="skip" href="#main">Skip to content</a><main id="main">
+<header>
+<nav class="case-links" aria-label="Portfolio navigation"><a href="index.html#work">All projects</a><a href="cv.pdf">CV</a></nav>
+<p class="byline">Yixuan Wang · Personal project · SQL</p>
+<h1>How cancellations changed a sales ranking</h1>
+<p class="lede">One product ranked second on gross sales and recorded £0 after cancellations. This SQLite case study traces the reversal to two invoice lines and measures how cancellations affected product rankings and monthly sales at a UK online retailer.</p>
+<p class="meta">1 December 2010 to 9 December 2011 · GBP · SQLite</p>
+<div class="stats" aria-label="Key metrics">
+<div><strong>541,909</strong><span>Raw invoice lines</span></div>
+<div><strong>£10.66m</strong><span>Gross sales</span></div>
+<div><strong>£9.76m</strong><span>Net after cancellations</span></div>
+</div>
+<p class="metric-note">Gross sales include eligible positive sale lines. Net sales subtract recorded cancellations. Definitions and reconciliation appear below.</p>
+</header>
+
+<section aria-labelledby="sku-heading">
+<h2 id="sku-heading">A £168,469.60 sale was fully offset</h2>
+<p>Among products in the ranking, <strong>Regency Cakestand 3 Tier (22423)</strong> led on both gross (£174,484.74) and net sales (£164,762.19). Paper Craft, Little Birdie (23843) reached second place on the strength of a single £168,469.60 sale. A cancellation recorded 12 minutes later offset the full amount.</p>
+<figure>
+<img src="online-retail/products.png" width="1600" height="720" alt="The six highest-grossing standard-format product codes, comparing gross and net sales. Code 23843 drops from about £168,470 gross to £0 net.">
+<figcaption>Gross and net sales for the six products with the highest gross sales. The gap between each pair of marks is the value of recorded cancellations.</figcaption>
+</figure>
+<div class="scroll"><table><thead><tr><th scope="col" class="">Code</th><th scope="col" class="">Product</th><th scope="col" class="num">Gross rank</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Net sales</th></tr></thead><tbody><tr><th scope="row">22423</th><td>Regency Cakestand 3 Tier</td><td class="num">1</td><td class="num">£174,484.74</td><td class="num">£164,762.19</td></tr><tr><th scope="row">23843</th><td>Paper Craft, Little Birdie</td><td class="num">2</td><td class="num">£168,469.60</td><td class="num">£0.00</td></tr><tr><th scope="row">85123A</th><td>White Hanging Heart T-Light Holder</td><td class="num">3</td><td class="num">£104,518.80</td><td class="num">£97,894.50</td></tr><tr><th scope="row">47566</th><td>Party Bunting</td><td class="num">4</td><td class="num">£99,504.33</td><td class="num">£98,302.98</td></tr><tr><th scope="row">85099B</th><td>Jumbo Bag Red Retrospot</td><td class="num">5</td><td class="num">£94,340.05</td><td class="num">£92,356.03</td></tr><tr><th scope="row">23166</th><td>Medium Ceramic Top Storage Jar</td><td class="num">6</td><td class="num">£81,700.92</td><td class="num">£4,221.28</td></tr></tbody></table></div>
+<aside class="note">
+<h3>Tracing the £168,469.60 reversal</h3>
+<p>On 9 December 2011, invoice <code>581483</code> recorded 80,995 units at £2.08 at 09:15. At 09:27, <code>C581484</code> recorded −80,995 units at the same price for the same customer. These are the only two lines for this product. The match is inferred from the customer, product, quantity, price and timing. The dataset has no original-invoice reference.</p>
+<p>This reversal accounted for <strong>82.1% of all cancellation value recorded in December 2011</strong>, a period of just nine days. A product report should display gross sales, cancellation value and net sales together. Large reversals warrant an invoice-level review before they inform product or stock decisions.</p>
+</aside>
+</section>
+
+<section aria-labelledby="monthly-heading">
+<h2 id="monthly-heading">November 2011 was the highest-sales complete month</h2>
+<p>Gross sales rose from £1.06m in September to £1.51m in November, with a <strong>30.7% increase from October to November</strong>. November also led on net sales (£1.46m) and had 2,769 sales invoices.</p>
+<figure>
+<img src="online-retail/monthly.png" width="1600" height="650" alt="Line chart showing gross sales and net after cancellations peaking in November 2011. The December 2011 partial period is shaded and connected with dashed lines.">
+<figcaption>* December 2011 contains 1–9 December only. Comparisons of complete months exclude this partial period.</figcaption>
+</figure>
+<details><summary>Monthly results</summary>
+<div class="scroll"><table><thead><tr><th scope="col" class="">Month</th><th scope="col" class="num">Sales invoices</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Cancellation value</th><th scope="col" class="num">Net sales</th></tr></thead><tbody><tr><th scope="row">2010-12</th><td class="num">1,559</td><td class="num">£823,746.14</td><td class="num">£74,789.12</td><td class="num">£748,957.02</td></tr><tr><th scope="row">2011-01</th><td class="num">1,086</td><td class="num">£691,364.56</td><td class="num">£131,364.30</td><td class="num">£560,000.26</td></tr><tr><th scope="row">2011-02</th><td class="num">1,100</td><td class="num">£523,631.89</td><td class="num">£25,569.24</td><td class="num">£498,062.65</td></tr><tr><th scope="row">2011-03</th><td class="num">1,454</td><td class="num">£717,639.36</td><td class="num">£34,372.28</td><td class="num">£683,267.08</td></tr><tr><th scope="row">2011-04</th><td class="num">1,246</td><td class="num">£537,808.62</td><td class="num">£44,601.50</td><td class="num">£493,207.12</td></tr><tr><th scope="row">2011-05</th><td class="num">1,681</td><td class="num">£770,536.02</td><td class="num">£47,202.51</td><td class="num">£723,333.51</td></tr><tr><th scope="row">2011-06</th><td class="num">1,533</td><td class="num">£761,739.90</td><td class="num">£70,616.78</td><td class="num">£691,123.12</td></tr><tr><th scope="row">2011-07</th><td class="num">1,475</td><td class="num">£719,221.19</td><td class="num">£37,921.08</td><td class="num">£681,300.11</td></tr><tr><th scope="row">2011-08</th><td class="num">1,360</td><td class="num">£748,076.32</td><td class="num">£54,333.75</td><td class="num">£693,742.57</td></tr><tr><th scope="row">2011-09</th><td class="num">1,837</td><td class="num">£1,058,590.17</td><td class="num">£38,902.55</td><td class="num">£1,019,687.62</td></tr><tr><th scope="row">2011-10</th><td class="num">2,040</td><td class="num">£1,154,979.30</td><td class="num">£84,274.63</td><td class="num">£1,070,704.67</td></tr><tr><th scope="row">2011-11</th><td class="num">2,769</td><td class="num">£1,509,496.33</td><td class="num">£47,740.08</td><td class="num">£1,461,756.25</td></tr><tr><th scope="row">2011-12*</th><td class="num">819</td><td class="num">£638,792.68</td><td class="num">£205,124.67</td><td class="num">£433,668.01</td></tr></tbody></table></div>
+</details>
+</section>
+
+<section aria-labelledby="method-heading">
+<h2 id="method-heading">How the SQL builds and checks the metrics</h2>
+<p>The source has 541,909 invoice lines and 25,900 distinct invoice IDs. The SQL uses <code>CASE</code> to classify each line, <code>COUNT(DISTINCT InvoiceNo)</code> to count invoices, and <code>GROUP BY</code> to aggregate <code>Quantity × UnitPrice</code> by month and product. It uses <code>ROW_NUMBER()</code> to select the most frequent sales description for each product code, breaking ties alphabetically. The SQL rounds amounts after aggregation.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Line type</th><th scope="col">Rule</th><th class="num" scope="col">Rows</th><th class="num" scope="col">Signed value</th></tr></thead>
+<tbody>
+<tr><th scope="row">Sales</th><td>Six-digit invoice ID, positive quantity, positive unit price</td><td class="num">530,103</td><td class="num">£10,655,622.48</td></tr>
+<tr><th scope="row">Cancellations</th><td>Invoice ID begins with C, negative quantity, positive unit price</td><td class="num">9,288</td><td class="num">−£896,812.49</td></tr>
+<tr><th scope="row">Other</th><td>All remaining rows, including zero-priced lines and A-prefix entries</td><td class="num">2,518</td><td class="num">−£11,062.06</td></tr>
+</tbody></table>
+</div>
+<p>Gross sales of £10,655,622.48 less £896,812.49 in recorded cancellations leave <strong>£9,758,809.99 in net sales</strong>. Cancellation value was 8.42% of gross sales. Monthly totals assign cancellations to the month they were recorded. Estimating an order cancellation rate would require reliable links back to the original invoices. Including the other entries reconciles net sales to the £9,747,747.93 signed total across all raw lines.</p>
+<ul>
+<li><strong>Product scope.</strong> The ranking uses stock codes starting with five digits. These codes account for 96.4% of gross sales. The rule excludes postage, manual charges and some genuine products with other code formats. Monthly totals include all lines that meet the sales or cancellation rules.</li>
+<li><strong>Negative quantities.</strong> Of the 10,624 lines with negative quantities, 1,336 had a zero unit price. The classification separates these from recorded cancellations.</li>
+<li><strong>Blank IDs and repeat rows.</strong> The source retains lines with missing customer IDs (135,080) or descriptions (1,454). The analysis keeps 5,268 exact repeat rows because the source lacks a line-item ID to distinguish duplicate records from separate entries. In a sensitivity check, removing exact repeats reduced gross sales by 0.23%.</li>
+<li><strong>Interpretation.</strong> The complete months cover one year, so establishing a recurring seasonal peak would require a longer series. Calculating profit would require cost data. Recorded cancellations can include corrections as well as returns. Their dates and values describe the observed entries, while their causes require operational records.</li>
+</ul>
+</section>
+
+<section aria-labelledby="reproduce-heading">
+<h2 id="reproduce-heading">Reproduce the analysis</h2>
+<p>Download the original UCI archive and extract <code>Online Retail.xlsx</code>. Save the Python importer and SQL script in the same folder. The importer uses the Python standard library, retains all 541,909 lines and eight fields, and checks the stored rows against the parsed source.</p>
+<p class="resource-links"><a href="https://archive.ics.uci.edu/static/public/352/online+retail.zip">Original UCI dataset</a><a href="online-retail/build_database.py" download>Download Python importer</a><a href="online-retail/monthly.csv" download>Monthly results CSV</a><a href="online-retail/products.csv" download>Product results CSV</a></p>
+<pre><code>python3 build_database.py "Online Retail.xlsx"</code></pre>
+<p>Identifiers are stored as text, dates as <code>YYYY-MM-DD HH:MM:SS</code>, blank cells as SQL <code>NULL</code>, and unit prices as SQLite <code>REAL</code>. The table is <code>online_retail</code>. Run the analysis with the SQLite command line, or execute its statements in order in DB Browser for SQLite.</p>
+<pre><code>sqlite3 -readonly -header -column uci_online_retail.sqlite &lt; online_retail_analysis.sql</code></pre>
+<p><a href="online-retail/online_retail_analysis.sql" download="online_retail_analysis.sql">Download the analysis SQL</a></p>
+<details><summary>View the full SQL</summary><pre><code>-- UCI Online Retail | SQLite
+-- Run against uci_online_retail.sqlite.
+-- The views are temporary and leave the source table intact.
+CREATE TEMP VIEW IF NOT EXISTS retail_lines AS
+SELECT *,
+       substr(InvoiceDate, 1, 7) AS month,
+       Quantity * UnitPrice AS line_gbp,
+       CASE WHEN StockCode GLOB &#x27;[0-9][0-9][0-9][0-9][0-9]*&#x27;
+            THEN 1 ELSE 0 END AS standard_sku,
+       CASE
+           WHEN InvoiceNo GLOB &#x27;[0-9][0-9][0-9][0-9][0-9][0-9]&#x27;
+                AND Quantity &gt; 0 AND UnitPrice &gt; 0 THEN &#x27;sale&#x27;
+           WHEN upper(substr(InvoiceNo, 1, 1)) = &#x27;C&#x27;
+                AND Quantity &lt; 0 AND UnitPrice &gt; 0 THEN &#x27;cancellation&#x27;
+           ELSE &#x27;other&#x27;
+       END AS line_type
+FROM online_retail;
+
+-- 1. Data checks and reconciliation.
+SELECT COUNT(*) AS rows, COUNT(DISTINCT InvoiceNo) AS invoice_ids,
+       MIN(InvoiceDate) AS first_invoice, MAX(InvoiceDate) AS last_invoice,
+       SUM(CustomerID IS NULL) AS missing_customer,
+       SUM(Description IS NULL) AS missing_description
+FROM retail_lines;
+
+SELECT SUM(copies - 1) AS exact_repeat_rows
+FROM (
+    SELECT COUNT(*) AS copies
+    FROM online_retail
+    GROUP BY InvoiceNo, StockCode, Description, Quantity,
+             InvoiceDate, UnitPrice, CustomerID, Country
+);
+
+SELECT line_type, COUNT(*) AS lines, COUNT(DISTINCT InvoiceNo) AS invoices,
+       ROUND(SUM(line_gbp), 2) AS signed_gbp
+FROM retail_lines
+GROUP BY line_type
+ORDER BY line_type;
+
+SELECT SUM(Quantity &lt; 0) AS negative_quantity_rows,
+       SUM(Quantity &lt; 0 AND line_type &lt;&gt; &#x27;cancellation&#x27;) AS other_negative_rows,
+       ROUND(SUM(line_gbp), 2) AS raw_signed_gbp,
+       ROUND(-SUM(line_gbp) FILTER (WHERE line_type = &#x27;cancellation&#x27;)
+             * 100.0 / SUM(line_gbp) FILTER (WHERE line_type = &#x27;sale&#x27;), 2)
+           AS cancellation_value_pct_of_gross
+FROM retail_lines;
+
+-- 2. Monthly gross, cancellation value, and net for eligible lines.
+SELECT month,
+       COUNT(DISTINCT InvoiceNo) FILTER (WHERE line_type = &#x27;sale&#x27;) AS sale_invoices,
+       ROUND(SUM(CASE WHEN line_type = &#x27;sale&#x27; THEN line_gbp ELSE 0 END), 2) AS gross_gbp,
+       ROUND(-SUM(CASE WHEN line_type = &#x27;cancellation&#x27; THEN line_gbp ELSE 0 END), 2) AS cancelled_gbp,
+       ROUND(SUM(line_gbp), 2) AS net_gbp
+FROM retail_lines
+WHERE line_type IN (&#x27;sale&#x27;, &#x27;cancellation&#x27;)
+GROUP BY month
+ORDER BY month;
+
+-- 3. SKU ranking by gross and net. Use the most frequent sale description.
+CREATE TEMP VIEW IF NOT EXISTS sku_performance AS
+WITH description_counts AS (
+    SELECT StockCode, trim(Description) AS description, COUNT(*) AS uses
+    FROM retail_lines
+    WHERE line_type = &#x27;sale&#x27; AND standard_sku = 1
+          AND trim(Description) &lt;&gt; &#x27;&#x27;
+    GROUP BY StockCode, trim(Description)
+),
+ranked_descriptions AS (
+    SELECT *, ROW_NUMBER() OVER (
+        PARTITION BY StockCode ORDER BY uses DESC, description
+    ) AS description_rank
+    FROM description_counts
+),
+sku_totals AS (
+    SELECT StockCode,
+           COUNT(*) FILTER (WHERE line_type = &#x27;sale&#x27;) AS sale_lines,
+           SUM(CASE WHEN line_type = &#x27;sale&#x27; THEN Quantity ELSE 0 END) AS sale_units,
+           SUM(CASE WHEN line_type = &#x27;sale&#x27; THEN line_gbp ELSE 0 END) AS gross_gbp,
+           -SUM(CASE WHEN line_type = &#x27;cancellation&#x27; THEN line_gbp ELSE 0 END) AS cancelled_gbp,
+           SUM(line_gbp) AS net_gbp
+    FROM retail_lines
+    WHERE line_type IN (&#x27;sale&#x27;, &#x27;cancellation&#x27;) AND standard_sku = 1
+    GROUP BY StockCode
+)
+SELECT sku_totals.*, ranked_descriptions.description
+FROM sku_totals
+LEFT JOIN ranked_descriptions
+    ON sku_totals.StockCode = ranked_descriptions.StockCode
+    AND ranked_descriptions.description_rank = 1;
+
+SELECT StockCode, description, sale_lines, sale_units,
+       ROUND(gross_gbp, 2) AS gross_gbp, ROUND(cancelled_gbp, 2) AS cancelled_gbp,
+       ROUND(net_gbp, 2) AS net_gbp
+FROM sku_performance
+ORDER BY sku_performance.gross_gbp DESC, StockCode
+LIMIT 10;
+
+SELECT StockCode, description, sale_units, ROUND(net_gbp, 2) AS net_gbp
+FROM sku_performance
+ORDER BY sku_performance.net_gbp DESC, StockCode
+LIMIT 5;
+
+-- Inspect the unusual SKU at invoice-line level.
+SELECT InvoiceNo, InvoiceDate, StockCode, CustomerID, Quantity, UnitPrice,
+       ROUND(line_gbp, 2) AS signed_gbp
+FROM retail_lines
+WHERE StockCode = &#x27;23843&#x27;
+ORDER BY InvoiceDate, InvoiceNo;
+
+-- Document the coverage of the SKU ranking rule.
+SELECT standard_sku, COUNT(*) AS sale_lines, ROUND(SUM(line_gbp), 2) AS gross_gbp
+FROM retail_lines
+WHERE line_type = &#x27;sale&#x27;
+GROUP BY standard_sku;
+
+-- Sensitivity to dropping all additional exact repeats in the raw table.
+-- DISTINCT is used only for this check because a true line-item key is unavailable.
+WITH unique_lines AS (
+    SELECT DISTINCT InvoiceNo, StockCode, Description, Quantity,
+           InvoiceDate, UnitPrice, CustomerID, Country, line_type, line_gbp
+    FROM retail_lines
+    WHERE line_type IN (&#x27;sale&#x27;, &#x27;cancellation&#x27;)
+)
+SELECT COUNT(*) AS rows_after_dedup,
+       ROUND(SUM(line_gbp) FILTER (WHERE line_type = &#x27;sale&#x27;), 2) AS gross_gbp,
+       ROUND(SUM(line_gbp), 2) AS net_gbp
+FROM unique_lines;
+</code></pre></details>
+<p><small>All metrics were calculated in SQLite. R rendered the charts from the query outputs. <a href="https://github.com/Wangyixuan0506/Wangyixuan0506.github.io/tree/main/online-retail">View project files on GitHub</a>.</small></p>
+</section>
+
+<footer>Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. <a href="https://doi.org/10.24432/C5BW33">Dataset DOI</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Source workbook converted to SQLite with all invoice lines retained. <a href="index.html#work">Return to projects</a>.</footer>
+</main></body></html>

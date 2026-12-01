@@ -3,26 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A churn ranking and threshold analysis using support vector classification, a decision tree and a random forest.">
   <title>Predicting streaming subscriber churn | Yixuan Wang</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="canonical" href="https://wangyixuan0506.github.io/streaming-churn.html">
+  <link rel="stylesheet" href="case-study.css">
 </head>
 <body>
-  <header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark" aria-hidden="true">YW</span>Yixuan Wang</a>
-  <nav aria-label="Main navigation"><a href="index.html#work">Work</a><a href="index.html#about">About</a><a href="cv.pdf">CV</a><a href="index.html#contact">Contact</a></nav></div></header>
-  <main class="wrap case">
-    <a class="back" href="index.html#work">← All projects</a>
-    <p class="eyebrow">Individual coursework · Classification</p>
-    <h1>Predicting streaming subscriber churn</h1>
-    <p class="lead">How should a streaming service prioritise outreach when likely churners make up fewer than one in five records?</p>
-    <figure class="case-metrics"><figcaption>Held-out classification results</figcaption><dl><div><dt>Average precision</dt><dd>0.400</dd></div><div><dt>Recall</dt><dd>66.7%</dd></div><div><dt>Precision</dt><dd>33.2%</dd></div></dl></figure>
-    <section><h2>Data and methods</h2><p>I analysed 14,035 course-provided records, of which 17.86% were positive for churn. I excluded direct identifiers and payment fields, compared support vector, decision tree, and random forest classifiers, and used validation data to choose a threshold.</p></section>
-    <section><h2>Held-out results</h2><p>The final support vector classifier achieved 0.400 average precision versus a no-skill reference of about 0.179. It identified 334 of 501 churners, with 66.7% recall and 33.2% precision.</p></section>
-    <section><h2>Limitations</h2><p>The dataset did not include the outcomes of retention offers. A controlled trial would be needed to measure whether a discount changes customer behaviour.</p></section>
-    <!-- EDIT: Add a link to the public repository when available. -->
-    <div class="case-nav">
-      <a href="index.html#work">← All projects</a>
-      <a href="market-forecasting.html">Next project <span aria-hidden="true">→</span></a>
-    </div>
+  <a class="case-skip" href="#main">Skip to content</a>
+  <main id="main" class="case-study">
+    <header class="case-header">
+      <nav class="case-links" aria-label="Portfolio"><a href="index.html#work">All projects</a><a href="cv.pdf">CV</a></nav>
+      <p class="case-byline">Yixuan Wang · Individual coursework · Classification</p>
+      <h1>Predicting streaming subscriber churn</h1>
+      <p class="case-lead">The final model identified two thirds of the customers labelled as churned in the test set. About one in three customers flagged for outreach churned, so a retention team would need to account for the cost of contacting the other two.</p>
+      <dl class="case-stats" aria-label="Key metrics">
+<div><dt>Course records</dt><dd>14,035</dd></div>
+<div><dt>Test average precision</dt><dd>0.400</dd></div>
+<div><dt>Test recall</dt><dd>66.7%</dd></div>
+      </dl>
+      <nav class="case-links case-sections" aria-label="On this page"><a href="#findings">Findings</a><a href="#methods">Methods</a><a href="#limits">Limitations</a><a href="#sources">Sources</a></nav>
+    </header>
+    <section id="findings" aria-labelledby="findings-title"><h2 id="findings-title">Ranking and outreach answer different questions</h2>
+
+<p>The support vector classifier achieved <strong>0.400 average precision (AP)</strong> on the test set, compared with the no-skill reference of about 0.179. AP evaluates the score ranking across thresholds. At the selected threshold, recall was <strong>66.7%</strong> and precision was <strong>33.2%</strong>.</p>
+<figure class="case-chart"><figcaption>Average precision on the same test data</figcaption><ul>
+<li><span>Support vector classifier</span><strong>0.400</strong><span class="case-track" aria-hidden="true"><span style="width:80.000%"></span></span></li>
+<li><span>No-skill reference</span><strong>0.179</strong><span class="case-track" aria-hidden="true"><span style="width:35.800%"></span></span></li>
+</ul></figure><div class="case-table" tabindex="0" role="region" aria-label="Test outcomes at the selected threshold"><table><caption>Test outcomes at the selected threshold</caption><thead><tr><th scope="col">Observed outcome</th><th scope="col">Flagged for outreach</th><th scope="col">Not flagged</th></tr></thead><tbody>
+<tr><th scope="row">Churned</th><td>334</td><td>167</td></tr>
+<tr><th scope="row">Did not churn</th><td>673</td><td>1633</td></tr>
+</tbody></table></div>
+<p>Of 2,807 test records, the threshold flagged 1,007, including 334 of 501 observed churners. It missed the other 167 observed churners. The 673 flagged non-churners show how a larger outreach list can increase contact costs.</p>
+
+</section><section id="methods" aria-labelledby="methods-title"><h2 id="methods-title">Compare rankings, then choose a threshold</h2>
+
+<p>The coursework used 14,035 course-provided records with a 17.86% churn share. I excluded identifiers and payment fields, encoded categorical variables and prepared 39 aligned model inputs. Training, validation and test splits contained 8,421, 2,807 and 2,807 records respectively.</p>
+<p>I compared a support vector classifier, decision tree and random forest. With churn in the minority, AP tracked ranking performance. I selected the support vector model's decision threshold of 0.11 on validation data using F1, then evaluated it on the separate test split. F1 balances precision and recall at an operating point. The threshold is on the classifier's decision score scale.</p>
+
+</section><section id="limits" aria-labelledby="limits-title"><h2 id="limits-title">Turn the threshold into an operational decision</h2>
+
+<p>The dataset records churn outcomes and contains no evidence on the effect of a retention offer. A prospective evaluation could choose a threshold using contact capacity and offer costs, then randomise offers among eligible customers to measure incremental retention. Performance should also be checked on a later customer cohort.</p>
+
+</section><section id="sources" aria-labelledby="sources-title"><h2 id="sources-title">Source and results</h2>
+<p>The source was UTS Machine Learning Algorithms and Applications individual coursework, using the course-provided streaming dataset. The download contains aggregate test counts.</p><p><a href="case-data/streaming-churn.csv" download>Download the summary CSV</a></p>
+</section>
+    <footer><a href="index.html#work">Return to all projects</a></footer>
   </main>
 </body>
 </html>

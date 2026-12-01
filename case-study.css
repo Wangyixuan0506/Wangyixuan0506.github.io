@@ -70,3 +70,28 @@ body {
   .case-table th, .case-table td { padding: .45rem .55rem; }
   .case-table table { min-width: 28rem; }
 }
+
+
+@media (max-width: 40rem) {
+  .case-study { padding: .7rem 1rem 2rem; }
+  .case-study h1 { font-size: clamp(2.05rem, 8.7vw, 3.1rem); }
+  .case-study h2 { font-size: clamp(1.55rem, 5.7vw, 2.1rem); }
+  .case-study .case-lead { font-size: 1.04rem; line-height: 1.55; }
+  .case-links { gap: 0 1rem; margin-bottom: .75rem; }
+  .case-links a, .case-study footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .case-sections { column-gap: .75rem; margin: .45rem 0 0; }
+  .case-sections a { text-decoration-thickness: 1px; }
+  .case-stats { margin-top: 1.15rem; }
+  .case-stats div { padding: .6rem .45rem; }
+  .case-stats div:last-child { padding-right: 0; }
+  .case-stats dd { line-height: 1.35; }
+  .case-stats dt { font-size: .875rem; }
+  .case-study section { margin-top: 1.75rem; }
+  .case-chart { margin-block: .85rem; padding: .75rem; }
+  .case-table { margin-block: .85rem; }
+  .case-table table { min-width: 0; font-size: .875rem; }
+  .case-table table:has(thead th:nth-child(4)) { min-width: 26rem; }
+  .case-table table:has(thead th:nth-child(6)) { min-width: 34rem; }
+  .case-table th, .case-table td { padding: .45rem .5rem; }
+  .case-study summary { padding-block: .7rem; }
+}

@@ -25,7 +25,33 @@ ul{padding-left:1.25em}li+li{margin-top:.45em}details{margin-top:12px;border-top
 a{color:var(--accent);text-underline-offset:3px}code,pre{font-family:ui-monospace,monospace;font-size:.87em}pre{overflow:auto;background:#f4f6f8;padding:16px;border-radius:6px}
 footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--rule);font-size:.9rem}
 @media(max-width:520px){.stats div,.stats div+div{padding:12px 8px}.stats span{font-size:.76rem}th,td{padding:8px}}
-.case-links{display:flex;gap:1.4rem;margin-bottom:28px;font-size:.95rem;font-weight:650}.resource-links{display:flex;flex-wrap:wrap;gap:.65rem 1.5rem}.metric-note{font-size:.88rem;color:var(--muted);margin-top:10px}.skip{position:absolute;top:-100px;left:16px}.skip:focus{top:12px;background:white;padding:8px}:focus-visible{outline:3px solid #176da0;outline-offset:4px}@media(max-width:520px){figure{overflow-x:auto}figure img{min-width:640px}.stats span{font-size:.875rem}}</style>
+.case-links{display:flex;gap:1.4rem;margin-bottom:28px;font-size:.95rem;font-weight:650}.resource-links{display:flex;flex-wrap:wrap;gap:.65rem 1.5rem}.metric-note{font-size:.88rem;color:var(--muted);margin-top:10px}.skip{position:absolute;top:-100px;left:16px}.skip:focus{top:12px;background:white;padding:8px}:focus-visible{outline:3px solid #176da0;outline-offset:4px}
+.scroll-hint { display: none; }
+@media (max-width: 40rem) {
+  main { padding: .7rem 1rem 2rem; }
+  h1 { font-size: clamp(2.05rem, 8.7vw, 3.1rem); }
+  h2 { font-size: clamp(1.55rem, 5.7vw, 2.1rem); }
+  .lede { font-size: 1.04rem; line-height: 1.55; }
+  .case-links { gap: 0 1rem; margin-bottom: .75rem; }
+  .case-links a, .resource-links a, footer a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .meta { margin-top: .75rem; }
+  .stats { margin-top: 1.15rem; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats div, .stats div + div { padding: .6rem .45rem; }
+  .stats div:first-child { padding-left: 0; }
+  .stats div:last-child { padding-right: 0; }
+  .stats strong { font-size: 1.28rem; line-height: 1.35; }
+  .stats span { display: block; font-size: .875rem; line-height: 1.35; }
+  section { margin-top: 1.75rem; }
+  figure { margin-top: .85rem; }
+  figure img { aspect-ratio: auto 800 / 650; }
+  .scroll { margin: .4rem 0 .85rem; }
+  .scroll-hint { display: block; color: var(--muted); font-size: .875rem; margin-top: .65rem; }
+  th, td { padding: .45rem .5rem; }
+  .note { margin-top: 1rem; padding: .85rem .9rem; }
+  summary { padding-block: .7rem; }
+  .resource-links { column-gap: 1rem; row-gap: 0; }
+}
+</style>
 </head>
 <body><a class="skip" href="#main">Skip to content</a><main id="main">
 <header>
@@ -46,10 +72,14 @@ footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--rule);font-si
 <h2 id="sku-heading">A £168,469.60 sale was fully offset</h2>
 <p>Among products in the ranking, <strong>Regency Cakestand 3 Tier (22423)</strong> led on both gross (£174,484.74) and net sales (£164,762.19). Paper Craft, Little Birdie (23843) reached second place on the strength of a single £168,469.60 sale. A cancellation recorded 12 minutes later offset the full amount.</p>
 <figure>
+<picture>
+<source media="(max-width: 40rem)" srcset="online-retail/products-mobile.png" width="800" height="650">
 <img src="online-retail/products.png" width="1600" height="720" alt="The six highest-grossing standard-format product codes, comparing gross and net sales. Code 23843 drops from about £168,470 gross to £0 net.">
+</picture>
 <figcaption>Gross and net sales for the six products with the highest gross sales. The gap between each pair of marks is the value of recorded cancellations.</figcaption>
 </figure>
-<div class="scroll"><table><thead><tr><th scope="col" class="">Code</th><th scope="col" class="">Product</th><th scope="col" class="num">Gross rank</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Net sales</th></tr></thead><tbody><tr><th scope="row">22423</th><td>Regency Cakestand 3 Tier</td><td class="num">1</td><td class="num">£174,484.74</td><td class="num">£164,762.19</td></tr><tr><th scope="row">23843</th><td>Paper Craft, Little Birdie</td><td class="num">2</td><td class="num">£168,469.60</td><td class="num">£0.00</td></tr><tr><th scope="row">85123A</th><td>White Hanging Heart T-Light Holder</td><td class="num">3</td><td class="num">£104,518.80</td><td class="num">£97,894.50</td></tr><tr><th scope="row">47566</th><td>Party Bunting</td><td class="num">4</td><td class="num">£99,504.33</td><td class="num">£98,302.98</td></tr><tr><th scope="row">85099B</th><td>Jumbo Bag Red Retrospot</td><td class="num">5</td><td class="num">£94,340.05</td><td class="num">£92,356.03</td></tr><tr><th scope="row">23166</th><td>Medium Ceramic Top Storage Jar</td><td class="num">6</td><td class="num">£81,700.92</td><td class="num">£4,221.28</td></tr></tbody></table></div>
+<p class="scroll-hint">Swipe the table to see more columns.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Product sales table"><table><thead><tr><th scope="col" class="">Code</th><th scope="col" class="">Product</th><th scope="col" class="num">Gross rank</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Net sales</th></tr></thead><tbody><tr><th scope="row">22423</th><td>Regency Cakestand 3 Tier</td><td class="num">1</td><td class="num">£174,484.74</td><td class="num">£164,762.19</td></tr><tr><th scope="row">23843</th><td>Paper Craft, Little Birdie</td><td class="num">2</td><td class="num">£168,469.60</td><td class="num">£0.00</td></tr><tr><th scope="row">85123A</th><td>White Hanging Heart T-Light Holder</td><td class="num">3</td><td class="num">£104,518.80</td><td class="num">£97,894.50</td></tr><tr><th scope="row">47566</th><td>Party Bunting</td><td class="num">4</td><td class="num">£99,504.33</td><td class="num">£98,302.98</td></tr><tr><th scope="row">85099B</th><td>Jumbo Bag Red Retrospot</td><td class="num">5</td><td class="num">£94,340.05</td><td class="num">£92,356.03</td></tr><tr><th scope="row">23166</th><td>Medium Ceramic Top Storage Jar</td><td class="num">6</td><td class="num">£81,700.92</td><td class="num">£4,221.28</td></tr></tbody></table></div>
 <aside class="note">
 <h3>Tracing the £168,469.60 reversal</h3>
 <p>On 9 December 2011, invoice <code>581483</code> recorded 80,995 units at £2.08 at 09:15. At 09:27, <code>C581484</code> recorded −80,995 units at the same price for the same customer. These are the only two lines for this product. The match is inferred from the customer, product, quantity, price and timing. The dataset has no original-invoice reference.</p>
@@ -61,18 +91,23 @@ footer{margin-top:42px;padding-top:18px;border-top:1px solid var(--rule);font-si
 <h2 id="monthly-heading">November 2011 was the highest-sales complete month</h2>
 <p>Gross sales rose from £1.06m in September to £1.51m in November, with a <strong>30.7% increase from October to November</strong>. November also led on net sales (£1.46m) and had 2,769 sales invoices.</p>
 <figure>
+<picture>
+<source media="(max-width: 40rem)" srcset="online-retail/monthly-mobile.png" width="800" height="650">
 <img src="online-retail/monthly.png" width="1600" height="650" alt="Line chart showing gross sales and net after cancellations peaking in November 2011. The December 2011 partial period is shaded and connected with dashed lines.">
+</picture>
 <figcaption>* December 2011 contains 1–9 December only. Comparisons of complete months exclude this partial period.</figcaption>
 </figure>
 <details><summary>Monthly results</summary>
-<div class="scroll"><table><thead><tr><th scope="col" class="">Month</th><th scope="col" class="num">Sales invoices</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Cancellation value</th><th scope="col" class="num">Net sales</th></tr></thead><tbody><tr><th scope="row">2010-12</th><td class="num">1,559</td><td class="num">£823,746.14</td><td class="num">£74,789.12</td><td class="num">£748,957.02</td></tr><tr><th scope="row">2011-01</th><td class="num">1,086</td><td class="num">£691,364.56</td><td class="num">£131,364.30</td><td class="num">£560,000.26</td></tr><tr><th scope="row">2011-02</th><td class="num">1,100</td><td class="num">£523,631.89</td><td class="num">£25,569.24</td><td class="num">£498,062.65</td></tr><tr><th scope="row">2011-03</th><td class="num">1,454</td><td class="num">£717,639.36</td><td class="num">£34,372.28</td><td class="num">£683,267.08</td></tr><tr><th scope="row">2011-04</th><td class="num">1,246</td><td class="num">£537,808.62</td><td class="num">£44,601.50</td><td class="num">£493,207.12</td></tr><tr><th scope="row">2011-05</th><td class="num">1,681</td><td class="num">£770,536.02</td><td class="num">£47,202.51</td><td class="num">£723,333.51</td></tr><tr><th scope="row">2011-06</th><td class="num">1,533</td><td class="num">£761,739.90</td><td class="num">£70,616.78</td><td class="num">£691,123.12</td></tr><tr><th scope="row">2011-07</th><td class="num">1,475</td><td class="num">£719,221.19</td><td class="num">£37,921.08</td><td class="num">£681,300.11</td></tr><tr><th scope="row">2011-08</th><td class="num">1,360</td><td class="num">£748,076.32</td><td class="num">£54,333.75</td><td class="num">£693,742.57</td></tr><tr><th scope="row">2011-09</th><td class="num">1,837</td><td class="num">£1,058,590.17</td><td class="num">£38,902.55</td><td class="num">£1,019,687.62</td></tr><tr><th scope="row">2011-10</th><td class="num">2,040</td><td class="num">£1,154,979.30</td><td class="num">£84,274.63</td><td class="num">£1,070,704.67</td></tr><tr><th scope="row">2011-11</th><td class="num">2,769</td><td class="num">£1,509,496.33</td><td class="num">£47,740.08</td><td class="num">£1,461,756.25</td></tr><tr><th scope="row">2011-12*</th><td class="num">819</td><td class="num">£638,792.68</td><td class="num">£205,124.67</td><td class="num">£433,668.01</td></tr></tbody></table></div>
+<p class="scroll-hint">Swipe the table to see more columns.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Monthly sales table"><table><thead><tr><th scope="col" class="">Month</th><th scope="col" class="num">Sales invoices</th><th scope="col" class="num">Gross sales</th><th scope="col" class="num">Cancellation value</th><th scope="col" class="num">Net sales</th></tr></thead><tbody><tr><th scope="row">2010-12</th><td class="num">1,559</td><td class="num">£823,746.14</td><td class="num">£74,789.12</td><td class="num">£748,957.02</td></tr><tr><th scope="row">2011-01</th><td class="num">1,086</td><td class="num">£691,364.56</td><td class="num">£131,364.30</td><td class="num">£560,000.26</td></tr><tr><th scope="row">2011-02</th><td class="num">1,100</td><td class="num">£523,631.89</td><td class="num">£25,569.24</td><td class="num">£498,062.65</td></tr><tr><th scope="row">2011-03</th><td class="num">1,454</td><td class="num">£717,639.36</td><td class="num">£34,372.28</td><td class="num">£683,267.08</td></tr><tr><th scope="row">2011-04</th><td class="num">1,246</td><td class="num">£537,808.62</td><td class="num">£44,601.50</td><td class="num">£493,207.12</td></tr><tr><th scope="row">2011-05</th><td class="num">1,681</td><td class="num">£770,536.02</td><td class="num">£47,202.51</td><td class="num">£723,333.51</td></tr><tr><th scope="row">2011-06</th><td class="num">1,533</td><td class="num">£761,739.90</td><td class="num">£70,616.78</td><td class="num">£691,123.12</td></tr><tr><th scope="row">2011-07</th><td class="num">1,475</td><td class="num">£719,221.19</td><td class="num">£37,921.08</td><td class="num">£681,300.11</td></tr><tr><th scope="row">2011-08</th><td class="num">1,360</td><td class="num">£748,076.32</td><td class="num">£54,333.75</td><td class="num">£693,742.57</td></tr><tr><th scope="row">2011-09</th><td class="num">1,837</td><td class="num">£1,058,590.17</td><td class="num">£38,902.55</td><td class="num">£1,019,687.62</td></tr><tr><th scope="row">2011-10</th><td class="num">2,040</td><td class="num">£1,154,979.30</td><td class="num">£84,274.63</td><td class="num">£1,070,704.67</td></tr><tr><th scope="row">2011-11</th><td class="num">2,769</td><td class="num">£1,509,496.33</td><td class="num">£47,740.08</td><td class="num">£1,461,756.25</td></tr><tr><th scope="row">2011-12*</th><td class="num">819</td><td class="num">£638,792.68</td><td class="num">£205,124.67</td><td class="num">£433,668.01</td></tr></tbody></table></div>
 </details>
 </section>
 
 <section aria-labelledby="method-heading">
 <h2 id="method-heading">How the SQL builds and checks the metrics</h2>
 <p>The source has 541,909 invoice lines and 25,900 distinct invoice IDs. The SQL uses <code>CASE</code> to classify each line, <code>COUNT(DISTINCT InvoiceNo)</code> to count invoices, and <code>GROUP BY</code> to aggregate <code>Quantity × UnitPrice</code> by month and product. It uses <code>ROW_NUMBER()</code> to select the most frequent sales description for each product code, breaking ties alphabetically. The SQL rounds amounts after aggregation.</p>
-<div class="scroll">
+<p class="scroll-hint">Swipe the table to see more columns.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Transaction classification table">
 <table>
 <thead><tr><th scope="col">Line type</th><th scope="col">Rule</th><th class="num" scope="col">Rows</th><th class="num" scope="col">Signed value</th></tr></thead>
 <tbody>
@@ -231,3 +266,4 @@ FROM unique_lines;
 
 <footer>Chen, D. (2015). Online Retail [Dataset]. UCI Machine Learning Repository. <a href="https://doi.org/10.24432/C5BW33">Dataset DOI</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Source workbook converted to SQLite with all invoice lines retained. <a href="index.html#work">Return to projects</a>.</footer>
 </main></body></html>
+

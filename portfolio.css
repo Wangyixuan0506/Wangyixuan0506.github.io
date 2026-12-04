@@ -115,53 +115,42 @@
 .landing .cards .card .card-visual.research { background: #d8f8e6; }
 
 
-.landing .site-menu-toggle,
 .landing .project-filter-mobile { display: none; }
 
 @media (max-width: 45rem) {
   .landing > header .nav {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: .25rem .75rem;
-    min-height: 3.65rem;
-    padding-block: .35rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding-block: 0 .25rem;
   }
-  .landing .site-menu-toggle:not([hidden]) {
-    display: inline-flex;
-    align-items: center;
-    gap: .55rem;
-    min-height: 2.75rem;
-    padding: .35rem .65rem;
-    border: 1px solid #557185;
-    border-radius: .45rem;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    font-weight: 650;
+  .landing > header .brand {
+    justify-self: start;
+    min-height: 3.25rem;
   }
-  .landing .site-menu-toggle::after {
-    content: "";
-    width: .45rem;
-    height: .45rem;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-  }
-  .landing .site-menu-toggle[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
-  .landing .site-menu-toggle:not([hidden])[aria-expanded="false"] + nav { display: none; }
   .landing > header nav {
-    grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 .75rem;
+    grid-template-columns: repeat(6, minmax(max-content, 1fr));
+    gap: .1rem;
     border-top: 1px solid #31465b;
-    padding: .3rem 0;
+    padding-top: .25rem;
   }
   .landing > header nav a {
-    display: flex;
-    align-items: center;
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
+    padding-inline: .2rem;
+    border-radius: .35rem;
+    color: #e0eaf3;
+    font-size: .875rem;
+    text-align: center;
+    overflow-wrap: anywhere;
   }
+  .landing > header nav .nav-cv { color: var(--mint); }
+  .landing > header nav a:hover,
+  .landing > header nav a:focus-visible { background: #263f54; }
   .landing .hero {
     padding-block: clamp(1.7rem, 6vw, 2.5rem) 1.4rem;
     gap: 1.25rem;
@@ -226,4 +215,8 @@
 @media (max-width: 24rem) {
   .landing .project-controls:not([hidden]) { grid-template-columns: 1fr; gap: .35rem; }
   .landing .project-count { padding-bottom: 0; }
+}
+
+@media (max-width: 30rem) {
+  .landing > header nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

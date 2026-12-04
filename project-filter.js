@@ -37,28 +37,3 @@ projectType?.addEventListener('change', () => {
 });
 filterProjects(buttons[0]);
 controls.hidden = false;
-
-
-const menu = document.querySelector('.site-menu-toggle');
-const nav = document.querySelector('#site-nav');
-
-if (menu && nav) {
-  const phone = window.matchMedia('(max-width: 45rem)');
-  const setMenu = open => menu.setAttribute('aria-expanded', String(open));
-
-  menu.hidden = false;
-  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') === 'false'));
-  nav.addEventListener('click', event => {
-    if (phone.matches && event.target.closest('a')) setMenu(false);
-  });
-  menu.parentElement.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && phone.matches && menu.getAttribute('aria-expanded') === 'true') {
-      setMenu(false);
-      menu.focus();
-    }
-  });
-  phone.addEventListener('change', () => {
-    if (phone.matches && nav.contains(document.activeElement)) menu.focus();
-    setMenu(false);
-  });
-}

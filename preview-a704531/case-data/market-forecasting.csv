@@ -1,0 +1,5 @@
+Model,Test RMSE (percentage points),Excess over benchmark (percentage points)
+Training mean,4.8431,0.0000
+Linear regression,5.2221,0.3790
+Random forest,4.8601,0.0170
+XGBoost,4.8569,0.0138

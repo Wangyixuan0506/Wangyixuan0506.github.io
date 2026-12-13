@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Survival after colon cancer treatment | Yixuan Wang</title>
+  <meta name="description" content="An undergraduate biostatistics thesis using Kaplan–Meier, restricted mean survival time and Cox regression in historical trial data.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://wangyixuan0506.github.io/survival.html">
+  <meta property="og:title" content="Survival after colon cancer treatment | Yixuan Wang">
+  <meta property="og:description" content="An undergraduate biostatistics thesis using Kaplan–Meier, restricted mean survival time and Cox regression in historical trial data.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://wangyixuan0506.github.io/survival.html">
+  <link rel="icon" href="monogram.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="journal.css">
+  
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a><header class="mast"><div class="wrap mast-in">
+    <a href="index.html#top" class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 32" fill="#254df6" aria-hidden="true"><path d="M0 1h8.2l5.6 10.3L20 1h8L12 31H4l6-11.7Z M30.7 1h7.5l-1 16.3L46.6 1H55L37.4 31h-7.6l.8-14.1L23 31h-7.8Z"/></svg>Yixuan Wang</a>
+    <nav id="site-nav" aria-label="Main navigation"><a href="index.html#research-showcase">Research</a><a href="index.html#work">Projects</a><a href="index.html#about">About</a><a href="index.html#experience">Experience</a><a href="index.html#education">Education</a></nav>
+    <a class="contact-link" href="index.html#contact">Contact <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div></header>
+  <main id="main" class="case">
+    <header class="case-header wrap">
+      <div class="case-top"><a href="index.html#work"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 12H4m7 7-7-7 7-7"/></svg> All projects</a><a href="cv.pdf">View CV <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+      
+      <p class="case-byline">Undergraduate thesis in progress · R</p>
+      <h1>Survival after colon cancer treatment</h1>
+      <p class="case-lead">This thesis uses a historical randomised trial to ask how much survival time patients gained or lost over five years after randomisation. The primary comparison is levamisole plus fluorouracil versus observation.</p>
+      <dl class="case-stats" aria-label="Key metrics">
+<div><dt>Patients with death endpoint records</dt><dd>929</dd></div>
+<div><dt>Randomised arms</dt><dd>3</dd></div>
+<div><dt>Primary RMST horizon</dt><dd>5 years</dd></div>
+      </dl>
+      <nav class="case-links case-sections" aria-label="On this page"><a href="#cohort">Study cohort</a><a href="#methods">Analysis plan</a><a href="#limits">Limitations</a><a href="#sources">Sources</a></nav>
+    
+    </header>
+    <div class="case-body wrap">
+      
+    <section id="cohort" aria-labelledby="cohort-title"><h2 id="cohort-title">Define the overall survival cohort</h2>
+
+<p>The public <code>survival::colon</code> dataset records recurrence and death separately for each patient. The cohort uses the death endpoint (<code>etype == 2</code>) to keep one record per patient. Follow-up runs from randomisation to death or last recorded observation. Patients without a recorded death contribute follow-up until censoring.</p>
+<div class="case-table" tabindex="0" role="region" aria-label="Cohort audit by treatment arm"><table><caption>Cohort audit by treatment arm</caption><thead><tr><th scope="col">Trial arm</th><th scope="col">Patients</th><th scope="col">Deaths over recorded follow-up</th></tr></thead><tbody>
+<tr><th scope="row">Observation</th><td>315</td><td>168</td></tr>
+<tr><th scope="row">Levamisole</th><td>310</td><td>161</td></tr>
+<tr><th scope="row">Levamisole plus fluorouracil</th><td>304</td><td>123</td></tr>
+</tbody></table></div>
+<p>Death counts are for the full recorded follow-up. Treatment comparisons will use event timing and censoring as well as counts.</p>
+
+</section><section id="methods" aria-labelledby="methods-title"><h2 id="methods-title">Compare survival time through five years</h2>
+
+<ol class="case-steps">
+<li><strong>Estimate survival in each arm.</strong> Plot Kaplan–Meier curves with numbers at risk to show where the data support comparisons.</li>
+<li><strong>Estimate the absolute difference.</strong> Integrate each survival curve through five years to estimate restricted mean survival time (RMST). Compare combination therapy with observation in days survived and report a 95% confidence interval.</li>
+<li><strong>Check robustness.</strong> Compare estimates at 3, 4 and 5 years and use a within-arm bootstrap as a sensitivity check for the primary interval.</li>
+<li><strong>Compare interpretations.</strong> Fit a Cox model and assess the proportional hazards assumption using Schoenfeld residuals. A hazard ratio describes a relative event rate, while an RMST difference describes average time within a specified horizon.</li>
+</ol>
+<p>The main endpoint is overall survival. The levamisole-only arm provides context for the three-group comparison. The thesis is in progress and treatment-effect estimates are awaiting final review.</p>
+
+</section><section id="limits" aria-labelledby="limits-title"><h2 id="limits-title">Keep the conclusions within the trial setting</h2>
+
+<p>The results will apply to the trial population and the follow-up available in this historical study. The Kaplan–Meier and RMST analyses rely on assumptions about censoring. Numbers at risk help assess the precision of estimates late in follow-up. The dataset also documents disagreement between two lymph-node fields, which matters if those variables are used for adjusted analyses.</p>
+
+</section><section id="sources" aria-labelledby="sources-title"><h2 id="sources-title">Dataset and original trial</h2>
+
+<p>The R package documentation describes the two endpoint records, event coding and treatment arms. <a href="https://search.r-project.org/CRAN/refmans/survival/html/colon.html">R survival dataset documentation</a></p>
+<p>The original trial report describes the treatments and historical clinical setting. <a href="https://pubmed.ncbi.nlm.nih.gov/2300087/">Moertel et al., 1990</a></p>
+<p><a href="case-data/survival.csv" download>Download the summary CSV</a></p>
+</section>
+    
+    </div>
+    <nav class="case-end wrap" aria-label="More projects"><a href="index.html#work"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 12H4m7 7-7-7 7-7"/></svg> All projects</a><a href="subscription.html"><small>Next project</small>Who should a campaign contact first? <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></nav>
+  </main><footer class="foot wrap"><a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 32" fill="#254df6" aria-hidden="true"><path d="M0 1h8.2l5.6 10.3L20 1h8L12 31H4l6-11.7Z M30.7 1h7.5l-1 16.3L46.6 1H55L37.4 31h-7.6l.8-14.1L23 31h-7.8Z"/></svg>Yixuan Wang</a>
+    <a href="#top">Back to top <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 21V4m7 7-7-7-7 7"/></svg></a></footer>
+</body></html>

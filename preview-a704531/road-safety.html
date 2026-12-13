@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Understanding road crash severity | Yixuan Wang</title>
+  <meta name="description" content="Exploratory analysis, logistic regression and random forest on NSW crash records from 2020 to 2024.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://wangyixuan0506.github.io/road-safety.html">
+  <meta property="og:title" content="Understanding road crash severity | Yixuan Wang">
+  <meta property="og:description" content="Exploratory analysis, logistic regression and random forest on NSW crash records from 2020 to 2024.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://wangyixuan0506.github.io/road-safety.html">
+  <link rel="icon" href="monogram.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="journal.css">
+  
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a><header class="mast"><div class="wrap mast-in">
+    <a href="index.html#top" class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 32" fill="#254df6" aria-hidden="true"><path d="M0 1h8.2l5.6 10.3L20 1h8L12 31H4l6-11.7Z M30.7 1h7.5l-1 16.3L46.6 1H55L37.4 31h-7.6l.8-14.1L23 31h-7.8Z"/></svg>Yixuan Wang</a>
+    <nav id="site-nav" aria-label="Main navigation"><a href="index.html#research-showcase">Research</a><a href="index.html#work">Projects</a><a href="index.html#about">About</a><a href="index.html#experience">Experience</a><a href="index.html#education">Education</a></nav>
+    <a class="contact-link" href="index.html#contact">Contact <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div></header>
+  <main id="main" class="case">
+    <header class="case-header wrap">
+      <div class="case-top"><a href="index.html#work"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 12H4m7 7-7-7 7-7"/></svg> All projects</a><a href="cv.pdf">View CV <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+      
+      <p class="case-byline">Team coursework · Public data</p>
+      <h1>Understanding road crash severity</h1>
+      <p class="case-lead">In the NSW crash records, severe outcomes were more frequent when a vulnerable road user was involved. The team compared the observed proportions, estimated adjusted odds and tested how well crash characteristics could identify severe cases.</p>
+      <dl class="case-stats" aria-label="Key metrics">
+<div><dt>Recorded crashes</dt><dd>92,189</dd></div>
+<div><dt>Fatal or serious injury</dt><dd>22.8%</dd></div>
+<div><dt>Adjusted odds ratio for vulnerable road user involvement</dt><dd>5.1</dd></div>
+      </dl>
+      <nav class="case-links case-sections" aria-label="On this page"><a href="#findings">Findings</a><a href="#methods">Methods</a><a href="#limits">Limitations</a><a href="#sources">Sources</a></nav>
+    
+    </header>
+    <div class="case-body wrap">
+      
+    <section id="findings" aria-labelledby="findings-title"><h2 id="findings-title">Vulnerable road users had the clearest association</h2>
+
+<p>Fatal or serious injury was recorded in <strong>46.2%</strong> of crashes involving a vulnerable road user and <strong>16.7%</strong> of other recorded crashes. After adjustment, the estimated odds ratio was 5.1 (95% confidence interval 4.9–5.4). Higher speed-limit bands and curved roads also had higher estimated odds in the logistic model.</p>
+<figure class="case-chart"><figcaption>Share of recorded crashes involving fatal or serious injury</figcaption><ul>
+<li><span>Vulnerable road user involved</span><strong>46.2%</strong><span class="case-track" aria-hidden="true"><span style="width:46.200%"></span></span></li>
+<li><span>No vulnerable road user involved</span><strong>16.7%</strong><span class="case-track" aria-hidden="true"><span style="width:16.700%"></span></span></li>
+</ul></figure><div class="case-table" tabindex="0" role="region" aria-label="Selected associations from the adjusted logistic model"><table><caption>Selected associations from the adjusted logistic model</caption><thead><tr><th scope="col">Reported comparison</th><th scope="col">Estimate</th><th scope="col">Interpretation</th></tr></thead><tbody>
+<tr><th scope="row">Vulnerable road user involvement</th><td>5.1 (95% CI 4.9–5.4)</td><td>Adjusted odds ratio versus no involvement</td></tr>
+<tr><th scope="row">70–80 km/h speed limit</th><td>1.5</td><td>Adjusted odds ratio versus 50–60 km/h</td></tr>
+<tr><th scope="row">90–100 km/h speed limit</th><td>1.7</td><td>Adjusted odds ratio versus 50–60 km/h</td></tr>
+<tr><th scope="row">110 km/h speed limit</th><td>1.7</td><td>Adjusted odds ratio versus 50–60 km/h</td></tr>
+</tbody></table></div>
+<p>The logistic model's held-out ROC AUC was 0.68. The random forest achieved a precision–recall AUC of 0.43 on its own test set, compared with a no-skill reference of 0.23. The models were tested on different splits, which limits direct comparison.</p>
+
+</section><section id="methods" aria-labelledby="methods-title"><h2 id="methods-title">Separate severity modelling from outcome coding</h2>
+
+<p>The team used Transport for NSW crash records from 2020 to 2024. The outcome indicated whether at least one person was killed or seriously injured. The team removed fields that directly defined severity, coded non-informative unknowns as missing and retained 89,858 complete observations after preparation.</p>
+<p>Exploratory analysis guided the choice to group speed limits and traffic-unit counts into bands. The adjusted logistic model estimated associations after removing redundant predictors. The team used a random forest to explore nonlinear patterns, with stratified cross-validation to tune the model against precision–recall performance.</p>
+
+</section><section id="limits" aria-labelledby="limits-title"><h2 id="limits-title">Interpret the results at the right denominator</h2>
+
+<p>The proportions describe severity among recorded crashes. Estimating risk per journey or per kilometre would require traffic exposure data. Minor crashes may be underreported, and crashes can cluster on the same roads or in the same areas. The reported interval does not account for that clustering. A stronger follow-up could test both models on the same later crashes and evaluate calibration and performance by area.</p>
+
+</section><section id="sources" aria-labelledby="sources-title"><h2 id="sources-title">Source and results</h2>
+<p>The project used publicly available NSW crash records from Transport for NSW for 2020–2024. <a href="https://data.nsw.gov.au/data/en/dataset/2-nsw-crash-data">NSW Crash Data on Data.NSW</a></p><p><a href="case-data/road-safety.csv" download>Download the summary CSV</a></p>
+</section>
+    
+    </div>
+    <nav class="case-end wrap" aria-label="More projects"><a href="index.html#work"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 12H4m7 7-7-7 7-7"/></svg> All projects</a><a href="survival.html"><small>Next project</small>Survival after colon cancer treatment <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></nav>
+  </main><footer class="foot wrap"><a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 32" fill="#254df6" aria-hidden="true"><path d="M0 1h8.2l5.6 10.3L20 1h8L12 31H4l6-11.7Z M30.7 1h7.5l-1 16.3L46.6 1H55L37.4 31h-7.6l.8-14.1L23 31h-7.8Z"/></svg>Yixuan Wang</a>
+    <a href="#top">Back to top <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 21V4m7 7-7-7-7 7"/></svg></a></footer>
+</body></html>

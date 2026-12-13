@@ -1,0 +1,5 @@
+Model,Mean CV AP,Test AP,Test ROC AUC
+Logistic regression,0.438,0.445,0.796
+Probit regression,0.437,0.444,0.797
+Decision tree,0.433,0.472,0.801
+K-nearest neighbours,0.415,0.418,0.788

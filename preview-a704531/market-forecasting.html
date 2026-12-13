@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can macro indicators forecast equity returns? | Yixuan Wang</title>
+  <meta name="description" content="Chronological forecast evaluation of seven US macro indicators across the S&amp;P 500, ASX 200 and DAX price index.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="canonical" href="https://wangyixuan0506.github.io/market-forecasting.html">
+  <meta property="og:title" content="Can macro indicators forecast equity returns? | Yixuan Wang">
+  <meta property="og:description" content="Chronological forecast evaluation of seven US macro indicators across the S&amp;P 500, ASX 200 and DAX price index.">
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://wangyixuan0506.github.io/market-forecasting.html">
+  <link rel="icon" href="monogram.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="journal.css">
+  
+<meta name="robots" content="noindex,nofollow">
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a><header class="mast"><div class="wrap mast-in">
+    <a href="index.html#top" class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 32" fill="#254df6" aria-hidden="true"><path d="M0 1h8.2l5.6 10.3L20 1h8L12 31H4l6-11.7Z M30.7 1h7.5l-1 16.3L46.6 1H55L37.4 31h-7.6l.8-14.1L23 31h-7.8Z"/></svg>Yixuan Wang</a>
+    <nav id="site-nav" aria-label="Main navigation"><a href="index.html#research-showcase">Research</a><a href="index.html#work">Projects</a><a href="index.html#about">About</a><a href="index.html#experience">Experience</a><a href="index.html#education">Education</a></nav>
+    <a class="contact-link" href="index.html#contact">Contact <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+  </div></header>
+  <main id="main" class="case">
+    <header class="case-header wrap">
+      <div class="case-top"><a href="index.html#work"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 12H4m7 7-7-7 7-7"/></svg> All projects</a><a href="cv.pdf">View CV <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+      
+      <p class="case-byline">Team coursework · Time series</p>
+      <h1>Can macro indicators forecast equity returns?</h1>
+      <p class="case-lead">Seven lagged US indicators were used to forecast next-month equity index returns. The historical mean had the lowest test error in the main S&amp;P 500 experiment and in the tests across three markets.</p>
+      <dl class="case-stats" aria-label="Key metrics">
+<div><dt>Lagged indicators</dt><dd>7</dd></div>
+<div><dt>Primary training months</dt><dd>214</dd></div>
+<div><dt>Held-out months</dt><dd>84</dd></div>
+      </dl>
+      <nav class="case-links case-sections" aria-label="On this page"><a href="#findings">Findings</a><a href="#methods">Methods</a><a href="#limits">Limitations</a><a href="#sources">Sources</a></nav>
+    
+    </header>
+    <div class="case-body wrap">
+      
+    <section id="findings" aria-labelledby="findings-title"><h2 id="findings-title">The historical mean had the lowest test error</h2>
+
+<p>The primary test covered January 2019 to December 2025. Random forest had the lowest validation RMSE among the fitted models. Its test RMSE was <strong>4.8601 percentage points</strong>, compared with <strong>4.8431</strong> for the fixed training mean. XGBoost had the lowest test error among the fitted models at 4.8569, a gap of 0.0138 points above the benchmark.</p>
+<div class="case-table" tabindex="0" role="region" aria-label="Primary S&amp;P 500 test results. Lower RMSE is better."><table><caption>Primary S&amp;P 500 test results. Lower RMSE is better.</caption><thead><tr><th scope="col">Model</th><th scope="col">Test RMSE (percentage points)</th><th scope="col">Excess over benchmark (percentage points)</th></tr></thead><tbody>
+<tr><th scope="row">Training mean</th><td>4.8431</td><td>0.0000</td></tr>
+<tr><th scope="row">Linear regression</th><td>5.2221</td><td>0.3790</td></tr>
+<tr><th scope="row">Random forest</th><td>4.8601</td><td>0.0170</td></tr>
+<tr><th scope="row">XGBoost</th><td>4.8569</td><td>0.0138</td></tr>
+</tbody></table></div><figure class="case-chart"><figcaption>Random forest test RMSE above each market benchmark in the common-period experiment</figcaption><ul>
+<li><span>S&amp;P 500</span><strong>+1.26%</strong><span class="case-track" aria-hidden="true"><span style="width:31.500%"></span></span></li>
+<li><span>ASX 200</span><strong>+1.61%</strong><span class="case-track" aria-hidden="true"><span style="width:40.250%"></span></span></li>
+<li><span>DAX price index</span><strong>+3.87%</strong><span class="case-track" aria-hidden="true"><span style="width:96.750%"></span></span></li>
+</ul></figure>
+<p>The common-period experiment used 69 training months and the same 84 test months for each index. All nine combinations of fitted model and market had higher squared error than their respective training-mean forecast. Removing GDP in the primary experiment improved XGBoost slightly, to 4.8515 percentage points of RMSE, still above the mean forecast.</p>
+
+</section><section id="methods" aria-labelledby="methods-title"><h2 id="methods-title">Respect the order in which data become available</h2>
+
+<p>I led the macroeconomic modelling workstream. I constructed local-currency monthly price returns from the last trading-day close and aligned them with inflation, unemployment, industrial production growth, M2 growth, the ten-year Treasury yield, the yield spread and quarterly GDP growth. The returns exclude dividends.</p>
+<p>Monthly indicators were lagged one month and GDP entered three months after quarter-end. Four expanding-window validation folds with a one-observation gap were used for model selection. Imputation and standardisation were fitted within the training pipelines. The selected configurations were refitted on the training period and held fixed on the test period. RMSE is the square root of mean squared forecast error and is reported in percentage points.</p>
+
+</section><section id="limits" aria-labelledby="limits-title"><h2 id="limits-title">What the historical test can establish</h2>
+
+<p>The macroeconomic files contain revised historical observations. The lags approximate release dates. Testing a live forecasting rule would require vintage values and exact release dates, along with uncertainty estimates for differences in forecast error. The common-period test also used US indicators for the Australian and German markets and had a shorter training window.</p>
+
+</section><section id="sources" aria-labelledby="sources-title"><h2 id="sources-title">Input data and results</h2>
+<p>Market prices came from Yahoo Finance. The historical macroeconomic inputs came from the <a href="https://www.kaggle.com/datasets/belbino/us-recession-probability-tracker-2000-present">US recession tracker dataset</a>. The download contains the primary S&amp;P 500 test comparison.</p><p><a href="case-data/market-forecasting.csv" download>Download the summary CSV</a></p>
+</section>
+    
+    </div>
+    <nav class="case-end wrap" aria-label="More projects"><a href="index.html#work"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M20 12H4m7 7-7-7 7-7"/></svg> All projects</a><a href="streaming-churn.html"><small>Next project</small>Predicting streaming subscriber churn <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></nav>
+  </main><footer class="foot wrap"><a class="brand" href="#top"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 32" fill="#254df6" aria-hidden="true"><path d="M0 1h8.2l5.6 10.3L20 1h8L12 31H4l6-11.7Z M30.7 1h7.5l-1 16.3L46.6 1H55L37.4 31h-7.6l.8-14.1L23 31h-7.8Z"/></svg>Yixuan Wang</a>
+    <a href="#top">Back to top <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 21V4m7 7-7-7-7 7"/></svg></a></footer>
+</body></html>

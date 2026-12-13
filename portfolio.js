@@ -140,7 +140,7 @@
       const p=-box.top/travel;
       const zoom=smooth(p,.03,.41)*(1-smooth(p,.60,.93));
       const style=scene.style;
-      style.setProperty('--zoom',1+zoom*(narrow.matches?.04:.095));
+      style.setProperty('--zoom',1+zoom*(narrow.matches ? .04 : .095));
       style.setProperty('--accent',zoom);
       style.setProperty('--explain',smooth(p,.16,.47));
       style.setProperty('--action',smooth(p,.66,.92));
@@ -153,6 +153,10 @@
       enabled=!reduce.matches && CSS.supports('height: 100svh') &&
         innerHeight>=680 && scene.scrollHeight<=innerHeight+1;
       area.classList.toggle('sticky',enabled);
+      if (!enabled) {
+        scene.classList.toggle('ready',false);
+        return;
+      }
       schedule();
     }
     addEventListener('resize',measure);

@@ -102,7 +102,7 @@ p,li,dd{font-size:1.06rem;line-height:1.63;color:var(--muted);text-wrap:pretty}
 .insights .btn{opacity:var(--action)}
 /* A short viewport or reduced motion must never inherit a hidden scroll frame. */
 #research-showcase:not(.sticky) .scene{--zoom:1!important;--accent:0!important;--explain:1!important;--action:1!important}
-.sticky{height:178svh;--peak:1.075;--drift:4svh}
+.sticky{height:158svh;--peak:1.075;--entry:3.48svh;--exit:-9.28svh}
 .sticky .scene{position:sticky;top:0;min-height:100svh}
 .sticky:not(.native-scroll) .scene:not(.ready) .btn:not(:focus){pointer-events:none}
 .scene:focus-within .insights>*{opacity:1!important}
@@ -126,19 +126,19 @@ p,li,dd{font-size:1.06rem;line-height:1.63;color:var(--muted);text-wrap:pretty}
     animation-range:contain 0% contain 100%;
   }
   .native-scroll .insights p{animation-range:contain 10% contain 52%}
-  .native-scroll .insights .btn{animation-range:contain 54% contain 94%}
+  .native-scroll .insights .btn{animation-range:contain 44% contain 82%}
   .native-scroll .insights .btn:focus{pointer-events:auto!important}
 }
 @keyframes research-glide{
-  0%{transform:translateY(var(--drift));animation-timing-function:cubic-bezier(.333,.667,.667,1)}
-  10%,90%{transform:translateY(0);animation-timing-function:cubic-bezier(.333,0,.667,.333)}
-  100%{transform:translateY(calc(-1 * var(--drift)))}
+  0%{transform:translateY(var(--entry));animation-timing-function:cubic-bezier(.333,.667,.667,1)}
+  12%,68%{transform:translateY(0);animation-timing-function:cubic-bezier(.333,0,.667,.333)}
+  100%{transform:translateY(var(--exit))}
 }
 @keyframes research-zoom{
-  0%,100%{transform:scale(1)}
-  49%{transform:scale(var(--peak))}
+  0%{transform:scale(1)}
+  66%,100%{transform:scale(var(--peak))}
 }
-@keyframes research-halo{0%,100%{opacity:0}49%{opacity:1}}
+@keyframes research-halo{0%{opacity:0}66%,100%{opacity:1}}
 @keyframes research-caption{
   from{opacity:0;transform:translateY(10px)}
   to{opacity:1;transform:translateY(0)}
@@ -379,7 +379,7 @@ pre{max-width:100%;overflow:auto;padding:20px;background:#151e38;color:#f4f7ff;f
   .scene{padding-block:36px;gap:25px}
   .scene-heading h2{font-size:clamp(1.84rem,7.9vw,2.45rem)}
   .scene-heading p:last-child{font-size:.92rem;line-height:1.45;margin-top:10px}
-  .sticky{height:150svh;--peak:1.035;--drift:2.5svh}
+  .sticky{height:140svh;--peak:1.035;--entry:2.4svh;--exit:-6.4svh}
   .plot,.insights{width:100%}
   .plot{padding:19px 16px;border-radius:15px}
   .plot figcaption,.insights{flex-direction:column;gap:11px}

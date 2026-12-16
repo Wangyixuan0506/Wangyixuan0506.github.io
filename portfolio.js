@@ -142,15 +142,16 @@
       const travel=box.height-scene.offsetHeight;
       if(travel<=0) return;
       const p=clamp(-box.top/travel);
-      const zoom=p<.49 ? smooth(p,0,.49) : 1-smooth(p,.49,1);
-      const glide=clamp(1-10*p)**2-clamp(10*p-9)**2;
+      const zoom=smooth(p,0,.66);
+      // Match the page velocity at both sticky boundaries.
+      const glide=.06*clamp(1-p/.12)**2-.16*clamp((p-.68)/.32)**2;
       const style=scene.style;
-      style.setProperty('--drift-y',glide*(narrow.matches ? 2.5 : 4)+'svh');
+      style.setProperty('--drift-y',glide*travel+'px');
       style.setProperty('--zoom',1+zoom*(narrow.matches ? .035 : .075));
       style.setProperty('--accent',zoom);
       style.setProperty('--explain',smooth(p,.10,.52));
-      style.setProperty('--action',smooth(p,.54,.94));
-      scene.classList.toggle('ready',p>.74);
+      style.setProperty('--action',smooth(p,.44,.82));
+      scene.classList.toggle('ready',p>.63);
     }
     function schedule() {
       if (!frame && enabled) frame=requestAnimationFrame(render);

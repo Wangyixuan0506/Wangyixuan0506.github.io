@@ -126,7 +126,11 @@
   function research() {
     const area=$('#research-showcase'), scene=$('.scene');
     const narrow=matchMedia('(max-width: 700px)');
+    const nativeScroll=CSS.supports('animation-timeline: view()') &&
+      CSS.supports('animation-range: contain 0% contain 100%') &&
+      CSS.supports('view-timeline-inset: 0px 0px');
     let frame=0, enabled=false;
+    const clamp=value=>Math.min(1,Math.max(0,value));
     function smooth(p,start,end) {
       const t=Math.min(1,Math.max(0,(p-start)/(end-start)));
       return t*t*(3-2*t);
@@ -137,14 +141,16 @@
       const box=area.getBoundingClientRect();
       const travel=box.height-scene.offsetHeight;
       if(travel<=0) return;
-      const p=-box.top/travel;
-      const zoom=smooth(p,.03,.41)*(1-smooth(p,.60,.93));
+      const p=clamp(-box.top/travel);
+      const zoom=p<.49 ? smooth(p,0,.49) : 1-smooth(p,.49,1);
+      const glide=clamp(1-10*p)**2-clamp(10*p-9)**2;
       const style=scene.style;
-      style.setProperty('--zoom',1+zoom*(narrow.matches ? .04 : .095));
+      style.setProperty('--drift-y',glide*(narrow.matches ? 2.5 : 4)+'svh');
+      style.setProperty('--zoom',1+zoom*(narrow.matches ? .035 : .075));
       style.setProperty('--accent',zoom);
-      style.setProperty('--explain',smooth(p,.16,.47));
-      style.setProperty('--action',smooth(p,.66,.92));
-      scene.classList.toggle('ready',p>.79);
+      style.setProperty('--explain',smooth(p,.10,.52));
+      style.setProperty('--action',smooth(p,.54,.94));
+      scene.classList.toggle('ready',p>.74);
     }
     function schedule() {
       if (!frame && enabled) frame=requestAnimationFrame(render);
@@ -153,6 +159,8 @@
       enabled=!reduce.matches && CSS.supports('height: 100svh') &&
         innerHeight>=680 && scene.scrollHeight<=innerHeight+1;
       area.classList.toggle('sticky',enabled);
+      area.classList.toggle('native-scroll',enabled && nativeScroll);
+      if (nativeScroll) return;
       if (!enabled) {
         scene.classList.toggle('ready',false);
         return;
@@ -160,7 +168,7 @@
       schedule();
     }
     addEventListener('resize',measure);
-    addEventListener('scroll',schedule,{passive:true});
+    if (!nativeScroll) addEventListener('scroll',schedule,{passive:true});
     reduce.addEventListener('change',measure);
     if ('ResizeObserver' in window) new ResizeObserver(measure).observe(scene);
     measure();

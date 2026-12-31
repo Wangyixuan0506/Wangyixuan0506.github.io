@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the total is right but both effects are wrong</title>
+<style>body{max-width:680px;margin:6vh auto;padding:0 5%;color:#182e38;background:#faf9f4;font:19px/1.55 Georgia,serif}small,a,h2{color:#096861}small,h2{font:700 .78em system-ui;letter-spacing:.09em}h1{font-size:clamp(2rem,6vw,3rem);line-height:1.08}pre{overflow:auto;padding:16px;background:#12313b;color:#e9f7ef;font:14px/1.6 monospace}table{width:100%;text-align:left;font:16px/1.5 system-ui;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #b8cbc6}footer{font:14px/1.6 system-ui;margin-top:3rem}</style>
+<main><small>APPLIED STATISTICS · REPRODUCIBLE NOTE</small>
+<h1>When the total is right but both effects are wrong</h1>
+<p>A treatment change produces a total effect of 12. One calculation splits it into 6 direct and 6 indirect. Another gives 0 and 12. Both pass the usual check that the pieces add up. How can we tell them apart?</p>
+<h2>A TWO-LINE MODEL</h2>
+<p>Let treatment be T, the mediator M = 2 + T, and the outcome Y = 3T + 3M. Raising T from 0 to 2 adds 6 to Y with M held fixed. It also raises M by 2, adding another 6.</p>
+<p>The trap is multiplying the change in M by the outcome change over the same two-unit interval. This counts the step size twice. For a step d, the incorrect indirect effect is 3d² instead of 3d. Subtracting that estimate from the total hides the mistake.</p>
+<table><tr><th>Change</th><th>True pair</th><th>Step counted twice</th></tr><tr><td>0 → 1</td><td>3, 3</td><td>3, 3</td></tr><tr><td>0 → 2</td><td>6, 6</td><td>0, 12</td></tr><tr><td>1 → 0</td><td>−3, −3</td><td>−9, 3</td></tr></table>
+<p>Each pair lists the direct effect first. The unit step conceals the error. Reversing the contrast exposes it immediately.</p>
+<h2>TRY IT IN PYTHON 3 · NO DEPENDENCIES</h2>
+<pre><code>def mediator(t):
+    return 2 + t
+
+def outcome(t, m):
+    return 3*t + 3*m
+
+for start, end in [(0, 1), (0, 2), (1, 0)]:
+    m0, m1 = mediator(start), mediator(end)
+    total = outcome(end, m1) - outcome(start, m0)
+    direct = outcome(end, m0) - outcome(start, m0)
+    indirect = outcome(end, m1) - outcome(end, m0)
+    wrong = (m1 - m0) * (outcome(end, end) - outcome(end, start))
+    fixed = (m1 - m0) * (outcome(end, 1) - outcome(end, 0))
+    assert total == direct + indirect
+    assert fixed == indirect
+    print(start, end, (direct, indirect), (total - wrong, wrong))</code></pre>
+<p>For this additive linear model, test whether doubling the step doubles each component and reversing it reverses both signs. With nonlinear effects or treatment–mediator interactions, derive the expected contrasts from the model before applying these checks.</p>
+<footer>Inspired by the <a href="https://github.com/py-why/dowhy/pull/1944">DoWhy discussion</a> and its <a href="https://github.com/py-why/dowhy/blob/26a8daf6790bb0ac5edba63d3f6ec30fdef4b6fb/dowhy/causal_estimators/two_stage_regression_estimator.py#L288-L319">two-stage calculation</a>. This standalone example illustrates the arithmetic and does not run DoWhy. For identification assumptions see <a href="https://imai.sites.fas.harvard.edu/research/files/mediation.pdf">Imai, Keele &amp; Yamamoto (2010)</a>. Prepared with AI assistance.</footer></main></html>

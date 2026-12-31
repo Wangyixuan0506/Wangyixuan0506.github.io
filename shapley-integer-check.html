@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive two-feature Shapley experiment showing how signed integer overflow can reverse both attributions while preserving their sum. Includes an exhaustive Python check.">
+<title>Two wrong signs, one correct sum · Yixuan Wang</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f9f8f2;color:#172f38;font:19px/1.55 Georgia,serif}
+main,header,footer{max-width:800px;margin:auto;padding:0 24px}
+header{display:flex;justify-content:space-between;gap:10px;align-items:center;padding-top:27px;padding-bottom:18px;border-bottom:1px solid #b3c1bc}
+header,small,button,label,table,output,.key,footer{font:15px/1.5 system-ui,sans-serif}
+a{color:#08655f;text-underline-offset:3px}
+small{font-weight:700;letter-spacing:.09em;font-size:12px;color:#116762}
+h1{font-size:clamp(42px,7vw,70px);line-height:1.01;letter-spacing:-.04em;margin:18px 0}
+h2{line-height:1.16;letter-spacing:-.02em;margin-top:42px}
+.lead{font-size:22px;max-width:610px}
+.lab{background:white;border:1px solid #bacbc5;padding:clamp(12px,3vw,26px);border-radius:14px;margin:32px 0}
+.inputs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0 20px}
+input{width:100%;font:600 22px system-ui;color:inherit;padding:8px;border:1px solid #8da49d;border-radius:6px;background:#fcfcf9}
+button{border:1px solid #12655f;border-radius:22px;color:#075d57;background:#fff;padding:7px 14px;cursor:pointer;margin:0 4px 8px 0}
+button:hover{background:#eef7f4}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:10px 4px;border-bottom:1px solid #d8e0dc}
+th:first-child{text-align:left}thead{font-size:13px}
+tr:nth-child(1) td{color:#07685b}tr:nth-child(2) td{color:#a1391e}
+output{display:block;background:#f5f3e9;padding:12px;margin-top:16px;font-weight:600}
+.key,footer{color:#435a61}
+pre{font:14px/1.6 ui-monospace,monospace;overflow:auto;background:#12313b;color:#e9f7ef;padding:18px;border-radius:8px}
+footer{margin-top:36px;border-top:1px solid #b3c1bc;padding-top:20px;padding-bottom:60px}
+@media(max-width:540px){.inputs{grid-template-columns:1fr 1fr}main,header,footer{padding-left:15px;padding-right:15px}table{font-size:14px}header{font-size:13px}}
+</style>
+</head>
+<body>
+<header><a href="./">Yixuan Wang</a><small>REPRODUCIBLE EXPERIMENT</small></header>
+<main>
+<h1>Two wrong signs,<br>one correct sum</h1>
+<p class="lead">A prediction rises by 40. Did feature A push it up by 110 or pull it down by 18? Checking that the contributions add up cannot tell you.</p>
+<p>Try the four predictions below. Each fits in a signed 8-bit integer. The difference between two predictions can still fall outside the range −128 to 127.</p>
+<section class="lab" aria-label="Two-feature Shapley calculator">
+<small>MODEL OUTPUTS · WHOLE NUMBERS FROM −128 TO 127</small>
+<div class="inputs">
+<label>Baseline<input id="base" type="number" min="-128" max="127" required value="-90"></label>
+<label>A only<input id="a" type="number" min="-128" max="127" required value="110"></label>
+<label>B only<input id="b" type="number" min="-128" max="127" required value="-70"></label>
+<label>Both<input id="both" type="number" min="-128" max="127" required value="-50"></label>
+</div>
+<button id="example">Sign reversal</button><button id="control">Safe example</button><button id="detect">Sum fails</button>
+<div id="readout">
+<table aria-label="Contributions by arithmetic method"><thead><tr><th>Method</th><th>A</th><th>B</th><th>Sum</th></tr></thead>
+<tbody><tr><th>Exact</th><td>110</td><td>−70</td><td>40</td></tr>
+<tr><th>8-bit wrap</th><td>−18</td><td>58</td><td>40</td></tr></tbody></table>
+</div>
+<output id="result" aria-live="polite">Both sums match. Both signs are reversed.</output>
+<noscript>Enable JavaScript for live calculations. The table shows the starting example.</noscript>
+</section>
+<h2>Follow both routes</h2>
+<p>Use one fixed background row. A missing feature takes its background value. For each feature, average the change when it enters first and when it enters second. With two features these are the only two orders, so no sampling is needed.</p>
+<p>In the starting example A contributes 200 when it enters first and 20 when it enters second. Its average is 110. B contributes 20 and −160, averaging −70.</p>
+<p>Signed 8-bit subtraction wraps 200 to −56 and −160 to 96. The averages shift by −128 and +128. They cancel perfectly in the sum.</p>
+<h2>How many errors escape the check?</h2>
+<p>Fix the baseline at −90 and the final prediction at −50. Enumerate all 256 × 256 choices for the two intermediate predictions. In <strong>16,268 of 65,536</strong> cases the wrapped contributions are wrong but sum to 40. In <strong>14,628</strong> of those cases both signs reverse. Zero does not count as a sign reversal.</p>
+<p class="key">These counts describe this finite grid with fixed endpoints. They do not estimate how often a trained model fails. Only the subtractions wrap here. The averages and totals use wider arithmetic.</p>
+<h2>Reproduce the count</h2>
+<p>Save the block as <code>check.py</code> and run <code>python3 check.py</code>. Tested with Python 3.12.16, standard library only. No seed is needed for exhaustive enumeration. Expected output is <code>16268 14628</code>.</p>
+<pre tabindex="0"><code>from itertools import product
+
+def explain(values, wrap=False):
+    base, a, b, both = map(int, values)
+    def delta(x, y):
+        d = x - y
+        return (d + 128) % 256 - 128 if wrap else d
+    return ((delta(a, base) + delta(both, b)) / 2,
+            (delta(b, base) + delta(both, a)) / 2)
+
+example = (-90, 110, -70, -50)
+assert explain(example) == (110, -70)
+assert explain(example, True) == (-18, 58)
+assert explain((0, 1, 2, 3), True) == (1, 2)
+silent = flipped = 0
+for a, b in product(range(-128, 128), repeat=2):
+    v = (-90, a, b, -50)
+    x, y = explain(v)
+    u, w = explain(v, True)
+    assert x + y == 40
+    if u + w == 40 and (u, w) != (x, y):
+        silent += 1
+        flipped += int(x*u &lt; 0 and y*w &lt; 0)
+print(silent, flipped)</code></pre>
+<h2>What to test in practice</h2>
+<p>For a small model, compare each attribution with an exact calculation using wide differences. Test both a sign reversal and a safe example. If the output is integral, subtract as Python integers before converting the difference to a float. Converting the predictions first can erase unit differences at large offsets.</p>
+<p>This calculator isolates the arithmetic behind <a href="https://github.com/shap/shap/issues/5518">SHAP issue #5518</a> by thantiklermcirony. The <a href="https://github.com/shap/shap/blob/v0.54.1/shap/explainers/_sampling.py#L222-L227">v0.54.1 sampling code</a> subtracts in the model output type. AdityaxDeore’s <a href="https://github.com/shap/shap/pull/5519">proposed fix</a> at <a href="https://github.com/shap/shap/blob/50e0f0d27892c03b8206a1d97c0f8f6cd0af1aa0/shap/explainers/_sampling.py#L222-L238">50e0f0d</a> computes native integer differences before float conversion. The worked example, grid and calculator here are independent. They do not run the SHAP package, simulate its final correction or address uncertainty from background selection.</p>
+</main>
+<footer>31 December 2026 · Prepared with AI assistance for drafting, coding and testing.
+<p>Further reading · <a href="https://www.jmlr.org/beta/papers/v11/strumbelj10a.html">Štrumbelj &amp; Kononenko (2010)</a> · <a href="https://shap.readthedocs.io/en/stable/generated/shap.SamplingExplainer.html">SamplingExplainer</a> · <a href="https://numpy.org/doc/stable/reference/arrays.promotion.html">NumPy promotion rules</a></p></footer>
+<script>
+const el = id => document.getElementById(id);
+const fields = ['base','a','b','both'].map(el);
+function compute([base,a,b,both],wrap) {
+  const d = (x,y) => wrap ? ((x-y+384)%256)-128 : x-y;
+  const u = (d(a,base)+d(both,b))/2;
+  const v = (d(b,base)+d(both,a))/2;
+  return [u,v,u+v];
+}
+function show(){
+ const valid=fields.every(f=>f.validity.valid && Number.isInteger(f.valueAsNumber));
+ el('readout').hidden=!valid;
+ if(!valid){el('result').textContent='Enter four whole numbers from −128 to 127.';return;}
+ const values=fields.map(f=>f.valueAsNumber);
+ const pair=[compute(values,false),compute(values,true)];
+ document.querySelectorAll('tbody td').forEach((cell,i)=>cell.textContent=String(pair[Math.floor(i/3)][i%3]).replace('-','−'));
+ const [x,y]=pair;
+ el('result').textContent=x[2]!==y[2]?'The sum check catches this error.':x[0]===y[0]?'Both methods give the same contributions.':x[0]*y[0]<0 && x[1]*y[1]<0?'Both sums match. Both signs are reversed.':'Both sums match, but the individual contributions differ.';
+}
+fields.forEach(f=>f.addEventListener('input',show));
+for(const [name,values] of Object.entries({example:[-90,110,-70,-50],control:[0,1,2,3],detect:[-128,0,0,127]})){
+ el(name).onclick=()=>{fields.forEach((f,i)=>f.value=values[i]);show();};
+}
+show();
+</script>
+</body></html>

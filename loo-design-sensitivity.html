@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much does one design change the ranking? · Yixuan Wang</title>
+<style>
+body{margin:auto;padding:5vh 5vw 10vh;max-width:730px;background:#faf9f4;color:#192f38;font:18px/1.58 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.3rem,6vw,4rem);margin:.45em 0}h2{margin-top:1.6em}a,header,strong{color:#006557}header,footer{font-size:.84rem;border-top:2px solid;padding-top:1em}header{letter-spacing:.08em}table{width:100%;border-collapse:collapse;font-size:clamp(12px,2.6vw,16px);font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #becbc8;padding:.65em .2em;text-align:right}th:first-child{text-align:left}pre{overflow:auto;color:#ecf6ed;background:#16333a;padding:1em;font:14px/1.55 monospace}footer{margin-top:3em}summary{cursor:pointer;color:#006557}
+</style>
+<header>YIXUAN WANG &nbsp; / &nbsp; REPRODUCIBLE EXPERIMENT &nbsp; / &nbsp; 01 JAN 2027</header>
+<main>
+<h1>How much does one design change the ranking?</h1>
+<p>In a public leave-one-out experiment, lower effective sample size tracks larger errors more closely than either of two Pareto diagnostics. Remove one of six simulation designs and the reported Pareto diagnostic moves from last to first.</p>
+<p>What should count as a repeat? The <a href="https://github.com/stan-dev/loo/issues/438#issuecomment-8257749527">125 rows shared by choxos</a> represent 11 distinct combinations of design and observation. As the author points out, all 17 absolute errors above 0.3 arise from one observation across different seeds. I checked what happens when we remove that observation, then its entire design.</p>
+<h2>Two ways to leave a group out</h2>
+<p>Each number below is a Spearman correlation with absolute error in pointwise expected log predictive density, relative to the author's quadrature reference. I negated effective sample size so that larger values of all three scores indicate more reason for concern.</p>
+<table aria-label="Rank correlations with absolute error"><thead><tr><th>Rows retained</th><th>n</th><th>Reported k̂</th><th>Split k̂</th><th>−n<sub>eff</sub></th></tr></thead>
+<tbody><tr><th>All</th><td>125</td><td>0.499</td><td>0.568</td><td><strong>0.662</strong></td></tr>
+<tr><th>Omit one arm</th><td>67</td><td>0.252</td><td>0.301</td><td><strong>0.443</strong></td></tr>
+<tr><th>Omit its design</th><td>38</td><td><strong>0.390</strong></td><td>0.294</td><td>0.353</td></tr></tbody></table>
+<p>The first deletion removes all 58 repeats of arm 4 in the binomial design with conflict 130. The second removes all 87 rows from that design. Only this design changes the leader among the six single-design deletions. Neither reduced sample retains any error above 0.3, so neither can tell us which diagnostic catches those large errors best.</p>
+<h2>Why two estimates of k?</h2>
+<p>In <a href="https://github.com/stan-dev/loo/blob/a59519c224d592594f00489e7b705b799699e1a5/R/loo_moment_matching.R#L386-L424">loo at a59519c</a>, the reported k̂ monitors the accepted transformation. After a successful split, the predictive estimate and effective sample size use the split weights. The second k̂ describes those weights. See <a href="https://github.com/stan-dev/loo/issues/438#issuecomment-8144190897">Aki Vehtari’s explanation</a> and <a href="https://doi.org/10.1007/s11222-020-09982-2">Paananen et al.</a></p>
+<p>Changing the mix of observations changes both error ranges and ranks. The 38 remaining rows give a small, selected comparison. This sensitivity check cannot justify replacing a warning rule. A stronger test would hold out new datasets, give designs equal weight, and measure missed large errors at a fixed review budget.</p>
+<h2>Reproduce the table</h2>
+<p>Copy the CSV block under “The 125 observations of the issue (CSV)” in the <a href="https://github.com/stan-dev/loo/issues/438#issuecomment-8257749527">original comment</a>, including the header, into <code>matched.csv</code>. Save the code as <code>check.py</code> beside it and run <code>python check.py</code>. Python 3.12.16, standard library, deterministic, no new seeds. Ranks use average ties and the published precision.</p>
+<pre><code>import csv
+from statistics import correlation
+
+with open("matched.csv", newline="") as f:
+    rows = list(csv.DictReader(f))
+
+def design(r):
+    return r["family"], float(r["conflict"])
+
+def unit(r):
+    return design(r), int(r["arm"])
+
+def scores(data):
+    error = [abs(float(r["error"])) for r in data]
+    return tuple(round(correlation(
+        [sign * float(r[key]) for r in data],
+        error, method="ranked"), 3)
+        for key, sign in [("k_reported", 1),
+                          ("k_split", 1), ("n_eff", -1)])
+
+big = ("binomial", 130)
+cases = [rows,
+         [r for r in rows if unit(r) != (big, 4)],
+         [r for r in rows if design(r) != big]]
+assert len({(unit(r), r["seed"]) for r in rows}) == 125
+expected = [(125,17,(.499,.568,.662)),
+            (67,0,(.252,.301,.443)),
+            (38,0,(.390,.294,.353))]
+for data, check in zip(cases, expected):
+    high = sum(abs(float(r["error"])) &gt; .3 for r in data)
+    assert (len(data), high, scores(data)) == check
+    print(len(data), high, scores(data))
+
+for key in sorted(set(map(design, rows))):
+    print(key, scores([r for r in rows if design(r) != key]))</code></pre>
+</main>
+<footer>Independent reanalysis of the published CSV from <a href="https://github.com/stan-dev/loo/issues/438">loo #438</a>. The original simulations and references are the contributor’s work. No Stan models were refitted here. AI assisted with the analysis, code, testing and writing.</footer>
+</html>

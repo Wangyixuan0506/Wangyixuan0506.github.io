@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the largest risk leaves first · Yixuan Wang</title>
+<style>
+body{margin:auto;padding:5vh 5vw 10vh;max-width:730px;background:#faf9f4;color:#192f38;font:18px/1.58 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.3rem,6vw,4rem);margin:.45em 0}h2{margin-top:1.6em}a,header,strong{color:#006557}header,footer{font-size:.84rem;border-top:2px solid;padding-top:1em}header{letter-spacing:.08em}table{width:100%;border-collapse:collapse;font-size:clamp(12px,2.6vw,16px);font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #becbc8;padding:.65em .2em;text-align:right}th:first-child{text-align:left}pre{overflow:auto;color:#ecf6ed;background:#16333a;padding:1em;font:14px/1.55 monospace}footer{margin-top:3em}summary{cursor:pointer;color:#006557}
+</style>
+<header>YIXUAN WANG &nbsp; / &nbsp; RESEARCH NOTE &nbsp; / &nbsp; 01 JAN 2027</header>
+<main><h1>When the largest risk leaves first</h1>
+<p>A three-row stress test for the Cox partial likelihood. Subtracting a common constant preserves a ratio in exact arithmetic. In floating point, a constant chosen using someone who has already left the risk set can erase the difference between the people who remain.</p>
+<h2>Follow the second event</h2>
+<p>Take three uncensored events at times 1, 2 and 3, with one covariate equal to 800, 0 and 2 respectively. Set the coefficient to 1. Use the negative log partial likelihood averaged over the three rows, without a penalty.</p>
+<p>At time 2, the person with covariate 800 has left. The remaining weights should be proportional to 1 and exp(2). The gradient contribution before averaging is the risk-weighted covariate mean minus the event covariate, or 2 / (1 + exp(−2)).</p>
+<p>Shift by 800 instead and the two weights are exp(−800) and exp(−798). Both round to zero in binary64. Flooring each at the smallest positive normal value gives equal weights and a mean of 1. The first event contributes essentially zero to the gradient and the last contributes exactly zero.</p>
+<table><thead><tr><th>First covariate</th><th>Local shift</th><th>Global shift + floor</th><th>Finite difference</th></tr></thead>
+<tbody><tr><th>20</th><td>0.587198</td><td>0.587198</td><td>0.587198</td></tr>
+<tr><th>710</th><td>0.587198</td><td>0.398551</td><td>0.587198</td></tr>
+<tr><th>800</th><td>0.587198</td><td>0.333333</td><td>0.587198</td></tr></tbody></table>
+<h2>What this tests</h2>
+<p>Sebastian Pölsterl’s <a href="https://github.com/sebp/scikit-survival/pull/686">scikit-survival PR #686</a> proposes a faster optimizer. Its <a href="https://github.com/sebp/scikit-survival/blob/d92fdf2c725af001282ec492ae53695cffd4ce3a/sksurv/linear_model/coxph.py#L169-L181">rescaling helper at d92fdf2</a> motivated this independent example. I also checked the extracted optimizer with NumPy 2.3.5 in float64. Both Breslow and Efron branches gave 0.333333 at 800, as expected from the shared floor with no tied events.</p>
+<p>This is an extreme numerical test of a proposed implementation. It does not measure prevalence, demonstrate an error in a released estimator, or evaluate a fitted clinical model. A useful regression test would compare gradients against a stable loss after each high-scoring individual exits. A running maximum with rescaled cumulative moments could avoid recomputing each risk set.</p>
+<h2>Reproduce the gradient</h2>
+<p>Save as <code>risk.py</code> and run <code>python risk.py</code>. Tested with Python 3.12.16, standard library only. Deterministic inputs, no random seed. The explicit risk sets below prioritize clarity over speed.</p>
+<pre><code>from math import exp, log, isclose
+from sys import float_info
+
+def check(first):
+    x = [first, 0., 2.]
+    def loss(b):
+        total = 0.
+        for i, event in enumerate(x):
+            z = [b*(v-event) for v in x[i:]]
+            m = max(z)
+            total += m + log(sum(exp(t-m) for t in z))
+        return total/3
+
+    def gradient(global_floor):
+        total = 0.
+        for i, event in enumerate(x):
+            risk = x[i:]
+            shift = max(x if global_floor else risk)
+            floor = float_info.min if global_floor else 0.
+            w = [max(exp(v-shift), floor) for v in risk]
+            total += sum((v-event)*p for v,p in
+                         zip(risk,w)) / sum(w)
+        return total/3
+
+    h = 1e-5
+    fd = (loss(1+h)-loss(1-h))/(2*h)
+    local, shared = gradient(False), gradient(True)
+    assert isclose(fd, local, abs_tol=1e-8)
+    return local, shared, fd
+
+for first in (20., 700., 710., 800.):
+    print(first, check(first))
+
+assert isclose(*check(20.)[:2])
+assert isclose(check(800.)[1], 1/3)
+assert isclose(check(800.)[0], 2/(3*(1+exp(-2))))</code></pre></main>
+<footer>Independent example and code. AI assisted with analysis, writing and verification. Background: <a href="https://doi.org/10.1111/j.2517-6161.1972.tb00899.x">Cox (1972), Regression Models and Life-Tables</a>.</footer></html>

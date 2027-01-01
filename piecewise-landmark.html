@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survival beyond a landmark · Yixuan Wang</title>
+<style>
+*{box-sizing:border-box}body{max-width:780px;margin:0 auto;padding:5vh 5vw 9vh;color:#172f3a;background:#faf9f4;font:17px/1.55 system-ui}header,footer{border-top:2px solid #176557;padding-top:1em;font-size:.82rem}header{letter-spacing:.08em;color:#176557}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.3rem,6vw,4rem);margin:.55em 0}h2{margin-top:1.6em}a,strong{color:#076453}form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{font-size:.9rem;font-weight:600}input,button{width:100%;border:1px solid #849890;background:white;font:inherit;color:inherit;border-radius:6px;padding:.65em}input{font-size:16px;margin-top:.4em}button{cursor:pointer;background:#095b51;color:white;border:none}button[type=reset]{background:#e6ede8;color:#193e3b}section{margin:1.4rem 0;padding:1rem;background:#e6ede8;border-radius:6px}output{font-size:2.3rem;font-weight:bold}table{font-variant-numeric:tabular-nums;width:100%;text-align:right;font-size:clamp(11px,2.7vw,15px);border-collapse:collapse}td,th{padding:.65em .1em;border-bottom:1px solid #a9bfba}th:first-child{text-align:left}pre{padding:1em;overflow:auto;color:#faf9f4;background:#172f3a;font:14px/1.55 monospace}footer{margin-top:2rem}small{display:block}#err{color:#952c20}
+</style>
+<header>YIXUAN WANG &nbsp; / &nbsp; STATISTICAL TOOL &nbsp; / &nbsp; 01 JAN 2027</header>
+<main><h1>Survival beyond a landmark</h1>
+<p>Given survival up to time <i>s</i>, what is the probability of surviving another <i>u</i> units? This calculator integrates a piecewise constant hazard over the remaining window. It uses hypothetical rates for one fixed covariate profile.</p>
+<p>Enter increasing breakpoints and one rate per interval, separated by commas. The final rate continues indefinitely. Leave breakpoints blank for a constant rate. Use the same time unit throughout and rates per unit time.</p>
+<form id="calc">
+<label>Breakpoints<input id="cuts" value="1"></label>
+<label>Hazard rates<input id="rates" value="1, 0.25"></label>
+<label>Already survived (s)<input id="start" value="0.5"></label>
+<label>Additional time (u)<input id="horizon" value="1"></label>
+<button>Calculate</button><button type="reset">Reset example</button>
+</form>
+<div role="alert" id="err"></div>
+<section id="result" aria-live="polite" hidden>Conditional survival<br><output id="prob"></output><small id="total"></small>
+<table><thead><tr><th>Interval</th><th>Duration used</th><th>Rate</th><th>Hazard added</th></tr></thead><tbody id="rows"></tbody></table></section>
+<noscript>JavaScript is required for the calculator. Use the Python version below for the same example.</noscript>
+<h2>Check the clock</h2>
+<p>The example straddles time 1. Half a unit at rate 1 and half at rate 0.25 contribute 0.5 + 0.125 = 0.625. So the answer is exp(−0.625) ≈ <strong>0.535261</strong>. Start exactly at time 1 instead and only the second rate applies, giving 0.778801 over the next unit.</p>
+<p>For a continuous event time T, P(T &gt; s + u | T &gt; s) = exp(−[H(s + u) − H(s)]), where H is cumulative hazard. See <a href="https://www.ms.uky.edu/~mai/sta635/piecewise%20Exp.pdf">Friedman (1982)</a> for the piecewise exponential model. Summing the overlap contributions directly avoids dividing two survival probabilities that may both round to zero.</p>
+<h2>Why check by interval?</h2>
+<p><a href="https://github.com/CamDavidsonPilon/lifelines/pull/1784">lifelines PR #1784</a> by linhongyu510 addresses reuse of the first interval’s design matrix. If later formulas have the same number of columns, the dimensions can match even when the predictors are wrong. In the <a href="https://lifelines.readthedocs.io/en/stable/fitters/regression/PiecewiseExponentialRegressionFitter.html">lifelines parameterization</a>, enter the rate exp(−xᵢβᵢ) for each interval, including its intercept in the linear predictor.</p>
+<p>One more check from reading the <a href="https://github.com/CamDavidsonPilon/lifelines/blob/1f6baeef7bd5dc94456289f6931e3a5cbd632962/lifelines/fitters/piecewise_exponential_regression_fitter.py#L89-L132">candidate source</a> and <a href="https://github.com/CamDavidsonPilon/lifelines/blob/v0.30.3/lifelines/fitters/piecewise_exponential_regression_fitter.py#L89-L132">v0.30.3</a> concerns the time grid. In isolated prediction methods with a controlled design matrix, a pandas Series was converted into a one-row frame without forwarding the requested times. The recursive call also dropped the conditional argument. Use a one-row DataFrame and verify the returned index. The DataFrame path explicitly rejects conditional prediction here, as discussed in <a href="https://github.com/CamDavidsonPilon/lifelines/issues/1326">#1326</a>.</p>
+<p>This independent calculation assumes known nonnegative rates. It does not fit a model, quantify uncertainty or establish that a fitted model is valid. The source check used NumPy 2.3.5 and pandas 2.2.3 with fixed coefficients, without installing the full package. Very small probabilities can round to zero. The browser limits each number to 10¹².</p>
+<h2>Reproduce the example</h2>
+<p>Save as <code>landmark.py</code> and run <code>python landmark.py</code>. Tested on Python 3.12.16 using the standard library. No random draws. The checks cover a zero horizon, an exact breakpoint, a crossing and a large start time.</p>
+<pre><code>from math import exp, fsum, isfinite, isclose
+
+def conditional(cuts, rates, start, horizon):
+    if len(rates) != len(cuts) + 1:
+        raise ValueError("Need one more rate than cuts")
+    if not all(isfinite(x) and x &gt;= 0
+               for x in [*cuts, *rates, start, horizon]):
+        raise ValueError("Use finite nonnegative values")
+    if any(x &gt;= y for x, y in zip([0, *cuts], cuts)):
+        raise ValueError("Cuts must increase from zero")
+    parts = []
+    left = horizon
+    for end, rate in zip(cuts, rates):
+        span = min(left, max(0., end - start))
+        parts.append(rate * span)
+        left -= span
+        start = max(start, end)
+    parts.append(rates[-1] * left)
+    return exp(-fsum(parts))
+
+assert conditional([1], [1, .25], 0, 0) == 1
+assert isclose(conditional([1], [1, .25], 1, 1), exp(-.25))
+assert isclose(conditional([1], [1, .25], .5, 1), exp(-.625))
+assert isclose(conditional([], [.25], 1e16, 1), exp(-.25))
+print(conditional([1], [1, .25], .5, 1))</code></pre>
+</main><footer>Original calculator and tests. AI assisted with research, programming, verification and writing. For statistical education only.</footer>
+<script>
+function evaluateRisk(cuts,rates,start,horizon) {
+  if (rates.length !== cuts.length + 1) throw Error("Enter one more rate than breakpoints.");
+  if (![...cuts,...rates,start,horizon].every(x=>Number.isFinite(x)&&x>=0&&x<=1e12))
+    throw Error("Use finite numbers from 0 to 10¹².");
+  if (cuts.some((v,i)=>v<=(cuts[i-1]??0))) throw Error("Breakpoints must be positive and increasing.");
+  let left=horizon;
+  const rows=rates.map((rate,i)=>{
+    const span=i===cuts.length?left:Math.min(left,Math.max(0,cuts[i]-start));
+    left-=span;
+    if (i<cuts.length) start=Math.max(start,cuts[i]);
+    return [span,rate,span*rate];
+  });
+  const hazard=rows.reduce((s,r)=>s+r[2],0);
+  return {rows,hazard,survival:Math.exp(-hazard)};
+}
+const el=id=>document.getElementById(id);
+const fmt=x=>Number(x.toPrecision(7)).toString();
+function parseNumber(s){
+ if(!/^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(s.trim())) throw Error("Use nonnegative numbers separated by commas.");
+ return Number(s);
+}
+function run(){
+ el('result').hidden=true;
+ el('err').textContent='';
+ try{
+  const raw=el('cuts').value.trim();
+  const cuts=raw?raw.split(',').map(parseNumber):[];
+  const rates=el('rates').value.split(',').map(parseNumber);
+  const r=evaluateRisk(cuts,rates,parseNumber(el('start').value),parseNumber(el('horizon').value));
+  el('prob').textContent=fmt(r.survival);
+  el('total').textContent='Cumulative hazard over this window = '+fmt(r.hazard);
+  el('rows').replaceChildren();
+  r.rows.forEach((row,i)=>{
+   const tr=el('rows').insertRow();
+   const th=document.createElement('th');
+   th.scope='row';
+   th.textContent=(cuts[i-1]??0)+' – '+(cuts[i]??'∞');
+   tr.append(th);
+   row.forEach(x=>tr.insertCell().textContent=fmt(x));
+  });
+  el('result').hidden=false;
+ } catch(e){el('err').textContent=e.message}
+}
+el('calc').onsubmit=e=>{e.preventDefault();run()};
+el('calc').onreset=()=>queueMicrotask(run);
+el('calc').oninput=()=>{el('result').hidden=true;el('err').textContent=''};
+run();
+</script></html>

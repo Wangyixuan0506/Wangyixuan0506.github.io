@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why row 32 overflows · Yixuan Wang</title>
+<style>
+body{margin:auto;padding:5vh 5vw 10vh;max-width:730px;background:#faf9f4;color:#192f38;font:18px/1.58 system-ui}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.3rem,6vw,4rem);margin:.45em 0}h2{margin-top:1.6em}a,header,strong{color:#006557}header,footer{font-size:.84rem;border-top:2px solid;padding-top:1em}header{letter-spacing:.08em}table{width:100%;border-collapse:collapse;font-size:clamp(12px,2.6vw,16px);font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid #becbc8;padding:.65em .2em;text-align:right}th:first-child{text-align:left}pre{overflow:auto;color:#ecf6ed;background:#16333a;padding:1em;font:14px/1.55 monospace}footer{margin-top:3em}summary{cursor:pointer;color:#006557}
+</style>
+<header>YIXUAN WANG &nbsp; / &nbsp; COX REGRESSION · TECHNICAL SUPPLEMENT &nbsp; / &nbsp; 02 JAN 2027</header>
+<main>
+<h1>Why row 32 overflows</h1>
+<p>A numerical check can miss a broken derivative even when the loss is finite. In this example the gradient already points the wrong way at 31 rows. With one more row, it becomes infinite.</p>
+<p>This follows <a href="cox-risk-set-shift.html">the three-event example</a> with a different question. What happens when the reciprocal risk totals are added <em>before</em> multiplication by a small risk score?</p>
+<h2>A finite loss and two gradients</h2>
+<p>Use one covariate, coefficient 1, no penalty and distinct event times in row order. Everyone has an event. The first person has covariate 800. The remaining values alternate +1, −1, starting with +1. All results use the average negative partial log likelihood.</p>
+<table><thead><tr><th>Rows</th><th>Loss</th><th>Local gradient</th><th>Pooled gradient</th></tr></thead>
+<tbody><tr><th>31</th><td>2.746724</td><td>+0.659344</td><td>−0.075351</td></tr>
+<tr><th>32</th><td>2.877841</td><td>+0.730094</td><td>+∞</td></tr></tbody></table>
+<p>The local calculation shifts by the maximum within each risk set. A central difference of the log-space loss agrees with that gradient to within 10⁻⁸. The pooled column uses the global shift, a floor and a cumulative sum of reciprocals, as in the <a href="https://github.com/sebp/scikit-survival/blob/4931f5a5a1cb12ab67688ae0d8017ef0f596053d/sksurv/linear_model/coxph.py#L431-L458">Breslow branch of proposed revision 4931f5a</a>.</p>
+<h2>Where the boundary comes from</h2>
+<p>Let <i>m</i> be the smallest positive <em>normal</em> binary64 number. After subtracting 800, the exponentials for both +1 and −1 round to zero. The <a href="https://github.com/sebp/scikit-survival/blob/4931f5a5a1cb12ab67688ae0d8017ef0f596053d/sksurv/linear_model/coxph.py#L169-L181">floor</a> gives each of these people weight <i>m</i>. This erases their relative risk before any overflow.</p>
+<p>After the first event, a risk set with k people has total weight k<i>m</i>. The last person collects all those reciprocal totals. For n rows the sum after the first event is H<sub>n−1</sub> / <i>m</i>, where H is a harmonic number. The first event adds approximately 1, negligible at this scale.</p>
+<p><strong>H₃₀ ≈ 3.994987 &lt; 4 &lt; H₃₁ ≈ 4.027245.</strong> The largest finite binary64 number times <i>m</i> is just below 4. At 32 rows, the accumulator therefore overflows before multiplying back by <i>m</i>. Moving that multiplication alone would still leave the earlier loss of relative risk.</p>
+<h2>Reproduce the boundary</h2>
+<p>Save as <code>boundary.py</code> and run <code>python boundary.py</code>. Python 3.12.16, NumPy 2.3.5, binary64 with standard rounding. Inputs are deterministic. Each tuple contains loss, local gradient, local curvature and pooled gradient.</p>
+<pre><code>import math
+import numpy as np
+
+def audit(n, peak=800.0):
+    # All rows are events, sorted from first to last.
+    x = np.array([peak] + [(-1.)**j for j in range(n-1)])
+    def loss(beta):
+        z = beta * x
+        return np.mean(np.logaddexp.accumulate(z[::-1])[::-1] - z)
+
+    # Reference at beta = 1, with a fresh shift per risk set.
+    g = h = 0.
+    for i in range(n):
+        v = x[i:]
+        w = np.exp(v - v.max())
+        w /= w.sum()
+        mu = w @ v
+        g += mu - x[i]
+        h += w @ ((v - mu)**2)
+
+    # Each later subject accumulates reciprocal risk totals.
+    tiny = np.finfo(np.float64).tiny
+    weights = np.maximum(np.exp(x - x.max()), tiny)
+    sums = weights[::-1].cumsum()[::-1]
+    with np.errstate(over="ignore"):
+        acc = (1 / sums).cumsum()
+    pooled = (x @ (weights * acc) - x.sum()) / n
+    step = 1e-5
+    fd = (loss(1 + step) - loss(1 - step)) / (2 * step)
+    assert abs(fd - g/n) &lt; 1e-8
+    return loss(1.), g/n, h/n, pooled
+
+limits = np.finfo(np.float64)
+def harmonic(m):
+    return math.fsum(1/k for k in range(1, m+1))
+
+assert harmonic(30) &lt; limits.max * limits.tiny &lt; harmonic(31)
+for n in (31, 32):
+    print(n, audit(n))
+assert audit(31)[3] &lt; 0 &lt; audit(31)[1]
+assert np.isposinf(audit(32)[3])
+assert np.isfinite(audit(32, peak=700.)[3])</code></pre>
+<h2>Scope of the check</h2>
+<p>I independently reproduced the pooled gradients with the extracted Breslow optimizer from <a href="https://github.com/sebp/scikit-survival/pull/686">PR #686</a>. The code above isolates that arithmetic. This is an extreme input at a fixed coefficient. The boundary depends on the floor, event order, absence of censoring and choice of floating-point format. It gives no estimate of typical failure frequency or the behavior of a released fit.</p>
+<p>A useful next test is to rescale running risk moments whenever their reference changes, then compare gradients and curvature against direct risk sets with ties and censoring. Related ideas appear in <a href="https://github.com/therneau/survival/blob/a127e621a049dace38d561db7ea25d8693765027/src/agfit4.c#L285-L316">survival’s recentering code</a> and <a href="https://arxiv.org/abs/1805.02867">Milakov and Gimelshein’s online normalizer</a>.</p>
+</main><footer>Independent numerical example and derivation. AI assisted with research, code, verification and writing.</footer></html>

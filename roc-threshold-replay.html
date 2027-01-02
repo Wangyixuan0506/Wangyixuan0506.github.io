@@ -1,0 +1,81 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you replay a ROC threshold? · Yixuan Wang</title>
+<style>
+*{box-sizing:border-box}body{max-width:830px;margin:auto;padding:5vh 5vw 10vh;color:#162e38;background:#faf9f4;font:17px/1.6 system-ui}header,footer{border-top:2px solid #176557;padding-top:1em;font-size:.82rem}header{letter-spacing:.09em}h1,h2{font-family:Georgia,serif;line-height:1.1}h1{font-size:clamp(2.5rem,6vw,4rem);margin:.5em 0}h2{margin-top:1.6em}a,strong,header{color:#036555}table{width:100%;border-collapse:collapse;font-size:clamp(12px,2.3vw,16px);font-variant-numeric:tabular-nums}th,td{text-align:center;border-bottom:1px solid #99b5ae;padding:.6em .15em}th:first-child{text-align:left}mark{background:#fcdbb9;padding:.1em .35em}pre{overflow:auto;padding:1em;background:#162e38;color:#fbf8ef;font:14px/1.55 monospace}footer{margin-top:3em}
+</style>
+<header>YIXUAN WANG &nbsp; / &nbsp; REPRODUCIBLE EXPERIMENT &nbsp; / &nbsp; 02 JAN 2027</header>
+<main><h1>Can you replay a ROC threshold?</h1>
+<p>A point on a curve promises a decision rule. If it says zero false positives and full recall, applying its cutoff to the original scores should select just the positives. With large integer scores, even an exactly represented cutoff can fail that check.</p>
+<h2>Four adjacent pairs</h2>
+<p><a href="https://github.com/scikit-learn/scikit-learn/issues/35929">VishnuM049’s scikit-learn report</a> shows how two scores can collapse onto a single floating-point value. I shifted the pair one integer at a time and compared two ways of applying the returned cutoff.</p>
+<p>Let B = 2<sup>53</sup>. The first score is negative-class and the second positive-class. Entries are offsets from B. The desired decisions are <strong>0, 1</strong> in every row. Shading marks errors. Both ROC and DET gave these results.</p>
+<table><thead><tr><th>Score pair</th><th>Returned<br>cutoff</th><th>Use float<br>cutoff</th><th>Cast cutoff<br>to int</th></tr></thead>
+<tbody><tr><th>0, 1</th><td>0</td><td><mark>1, 1</mark></td><td><mark>1, 1</mark></td></tr>
+<tr><th>1, 2</th><td>2</td><td>0, 1</td><td>0, 1</td></tr>
+<tr><th>2, 3</th><td>4</td><td>0, 1</td><td><mark>0, 0</mark></td></tr>
+<tr><th>3, 4</th><td>4</td><td><mark>1, 1</mark></td><td>0, 1</td></tr></tbody></table>
+<p><strong>Same cutoff, opposite advice.</strong> In the third row, B + 3 rounds up to B + 4 during the mixed comparison. Converting the cutoff to an integer removes that accidental match. In the fourth row the cutoff is exact, but the negative score rounds up to meet it. Here the integer comparison helps.</p>
+<p>The <a href="https://github.com/scikit-learn/scikit-learn/blob/344c53725ef4d2fe1b58431a0f2ace52895fa1fe/sklearn/metrics/_ranking.py#L1389-L1390">ROC</a> and <a href="https://github.com/scikit-learn/scikit-learn/blob/344c53725ef4d2fe1b58431a0f2ace52895fa1fe/sklearn/metrics/_ranking.py#L417-L418">DET</a> implementations convert thresholds to floating point to accommodate infinity. <a href="https://numpy.org/doc/stable/reference/arrays.promotion.html">NumPy type promotion</a> also matters when applying the result. This is distinct from <a href="https://github.com/scikit-learn/scikit-learn/issues/34975">rounding in accumulated counts</a>.</p>
+<h2>Keep the original integers</h2>
+<p>Build a sorted table of distinct scores and pass its small integer indices to the curve function. Equal scores keep the same index. Map each finite cutoff back through the table and compare in the original integer dtype. Treat positive infinity as a separate “select nobody” instruction. Keep the original lookup table when moving to new data. Re-ranking a new batch would change the rule.</p>
+<p>I checked 87,480 curve calls and 285,840 returned points against decisions on the original scores. All passed on the grid below. This tests replay on the same observations. It says nothing about performance on unseen cases or how often large integers occur.</p>
+<h2>Run the check</h2>
+<p>Save as <code>replay.py</code>. Run <code>python replay.py</code> for the table or add <code>--grid</code> for all five-row combinations of three scores, six offsets and dtypes, both curves and every binary labeling containing both classes. No random seed is needed.</p>
+<p>Tested with Python 3.12.16, NumPy 2.3.5 and scikit-learn 1.8.0. The original issue reports 1.10.0. Assumptions: one-dimensional integer NumPy arrays, unweighted binary labels 0 and 1, larger scores favor class 1, and ranks small enough to represent exactly. The method cannot restore distinctions lost before the scores arrived.</p>
+<pre><code>import numpy as np
+from sklearn.metrics import roc_curve, det_curve
+
+def replay(curve, y, scores):
+    # Keep the ordered lookup table in its original integer dtype.
+    levels, ranks = np.unique(scores, return_inverse=True)
+    fpr, other, cut = curve(y, ranks, drop_intermediate=False)
+    out = []
+    for fp, q, t in zip(fpr, other, cut):
+        if np.isposinf(t):
+            key = None
+            pred = np.zeros(len(y), dtype=bool)
+        else:
+            key = levels[int(t)]
+            pred = scores &gt;= key
+        hit = pred[y == 1].mean()
+        expected = hit if curve is roc_curve else 1 - hit
+        np.testing.assert_allclose([fp, q],
+                                   [pred[y == 0].mean(), expected],
+                                   atol=1e-14, rtol=0)
+        out.append(key)
+    return out
+
+y = np.array([0, 1])
+base = 2**53
+for curve in (roc_curve, det_curve):
+    for d in range(4):
+        scores = np.array([base+d, base+d+1], dtype=np.int64)
+        fp, q, cuts = curve(y, scores, drop_intermediate=False)
+        i = np.flatnonzero((fp == 0) &amp; (q == int(curve is roc_curve)))[0]
+        t = cuts[i]
+        print(curve.__name__, d, int(t)-base,
+              (scores &gt;= t).astype(int),
+              (scores &gt;= int(t)).astype(int))
+        assert replay(curve, y, scores)[i] == scores[1]
+
+# Optional exhaustive check: run with python replay.py --grid
+import sys
+from itertools import product
+if "--grid" in sys.argv:
+    calls = points = 0
+    for dtype, offset in [(np.int64, 0), (np.int64, base),
+                          (np.int64, base+2), (np.int64, -base-4),
+                          (np.int64, 2**63-3), (np.uint64, 2**64-3)]:
+        for values in product(range(3), repeat=5):
+            x = np.array([offset + v for v in values], dtype=dtype)
+            for labels in product(range(2), repeat=5):
+                if sum(labels) in (0, 5):
+                    continue
+                for curve in (roc_curve, det_curve):
+                    points += len(replay(curve, np.array(labels), x))
+                    calls += 1
+    print(calls, points)
+    assert (calls, points) == (87480, 285840)</code></pre>
+<p>Background reading · <a href="https://doi.org/10.1016/j.patrec.2005.10.010">Fawcett on ROC analysis</a> · <a href="https://www.isca-archive.org/eurospeech_1997/martin97b_eurospeech.html">Martin et al. on DET curves</a></p></main>
+<footer>Independent comparison and replay checks inspired by the linked issue. AI assisted with research, code, testing and writing.</footer></html>
